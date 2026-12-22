@@ -55,7 +55,7 @@ export default function Mais({ api }: { api: Api }) {
         {!goals.length && <div className={s.empty}>Reserva de emergência, viagem, empréstimos.</div>}
         {goals.map((g) => (
           <div key={g.id} className={c.item}>
-            <div className={c.body}>{g.closed ? "✓ " : ""}{g.name}<Meter value={g.current} max={g.target} over={false} /><div className={s.muted}>{g.kind === "i_owe" ? "Devo" : g.kind === "owed_me" ? "Me devem" : "Guardar"}: {planner.money(g.current)} de {planner.money(g.target)}{g.due && `, até ${planner.br(g.due)}`}{g.kind === "goal" && g.due && g.due > today && !g.closed && ` (${planner.money(Math.max(0, g.target - g.current) / Math.max(1, Math.ceil((Date.parse(g.due) - Date.parse(today)) / (30.4 * 86_400_000))))} por mês)`}</div></div>
+            <div className={c.body}>{g.closed ? "✓ " : ""}{g.name}{g.target > 0 && <Meter value={g.current} max={g.target} over={false} />}<div className={s.muted}>{g.kind === "i_owe" ? "Devo" : g.kind === "owed_me" ? "Me devem" : "Guardar"}: {planner.money(g.current)}{g.target > 0 ? ` de ${planner.money(g.target)}` : ", sem valor-alvo definido"}{g.note && `. ${g.note}`}{g.due && `, até ${planner.br(g.due)}`}{g.kind === "goal" && g.due && g.due > today && !g.closed && ` (${planner.money(Math.max(0, g.target - g.current) / Math.max(1, Math.ceil((Date.parse(g.due) - Date.parse(today)) / (30.4 * 86_400_000))))} por mês)`}</div></div>
             <button className={s.btn} onClick={() => simple("Atualizar", "moneyGoals", goalFields, g, g.id)}>Editar</button>
             <button className={s.btn} onClick={() => run(save("moneyGoals", { closed: !g.closed }, g.id))}>{g.closed ? "Reabrir" : "Concluir"}</button>
           </div>
