@@ -14,7 +14,7 @@ export default defineConfig(({ command }) => ({
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: false,
-      workbox: { globPatterns: ["**/*.{js,mjs,css,html,svg,png}", "**/geist-latin*.woff2", "**/*latin-ext-*.woff2"], cleanupOutdatedCaches: true },
+      workbox: { globPatterns: ["**/*.{js,mjs,css,html,svg,png}", "**/geist-latin*.woff2", "**/*latin-ext-*.woff2"], cleanupOutdatedCaches: true, skipWaiting: true, clientsClaim: true },
       manifest: {
         id: "/daily-planner/",
         name: "Daily Planner",
