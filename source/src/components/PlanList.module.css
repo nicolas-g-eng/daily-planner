@@ -1,0 +1,10 @@
+.item { display: flex; flex-wrap: wrap; gap: var(--spacing-3); align-items: flex-start; padding: var(--spacing-3); margin-bottom: var(--spacing-2); border: 1px solid var(--border); border-left: 3px solid var(--border); border-radius: var(--radius-md); }
+.item > div:nth-child(2) { flex-basis: 12rem; }
+.done { border-left-color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }
+.failed { border-left-color: var(--error); background: color-mix(in srgb, var(--error) 12%, transparent); }
+.late { border-left-color: var(--warning); border-left-style: dashed; }
+.mark { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; }
+.done .mark, .done .state { color: var(--success); font-weight: 600; }
+.failed .mark, .failed .state { color: var(--error); font-weight: 600; }
+.actions { display: flex; margin-left: auto; }
+.log { margin: 6px 0 0; padding-left: 1rem; font: 400 0.7rem var(--font-family-monospace); color: var(--muted-foreground); }

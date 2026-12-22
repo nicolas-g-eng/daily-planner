@@ -1,0 +1,1 @@
+export const Skeleton = ({ style }: { style?: React.CSSProperties }) => <div style={{ ...style, borderRadius: "var(--radius-lg)", background: "var(--muted)", opacity: 0.6 }} aria-label="Carregando" />;

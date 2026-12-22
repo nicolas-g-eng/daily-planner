@@ -1,0 +1,8 @@
+.scroll { overflow-x: auto; margin-bottom: var(--spacing-3); }
+.line { display: flex; gap: 4px; align-items: center; padding: 6px 0; min-width: max-content; }
+.name { width: 11rem; }
+.cell { width: 2rem; height: 2rem; border: 1px solid var(--border); background: none; color: var(--muted-foreground); border-radius: var(--radius); font: 500 0.7rem var(--font-family-monospace); cursor: pointer; }
+.on { background: var(--success); border-color: var(--success); color: var(--success-foreground); font-size: 0.95rem; }
+.col { display: flex; flex-direction: column; gap: var(--spacing-2); }
+.wheel { display: grid; grid-template-columns: 8rem 1fr 1.5rem; gap: var(--spacing-2); align-items: center; }
+.wheel input { accent-color: var(--primary); }

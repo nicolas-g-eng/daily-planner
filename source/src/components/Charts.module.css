@@ -1,0 +1,27 @@
+.wrap { position: relative; width: 100%; min-width: 0; }
+.wrap svg { display: block; touch-action: pan-y; overflow: visible; }
+.read { display: flex; flex-direction: column; min-height: 2.9rem; margin-bottom: 4px; }
+.read b { font-weight: 600; }
+.read span { font-size: 0.8rem; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.read .neg { font-size: inherit; color: var(--error); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 8px; font-size: 0.82rem; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; color: var(--muted-foreground); }
+.legend i { width: 10px; height: 10px; border-radius: 3px; }
+.key1 { background: var(--chart-color-1); }
+.key2 { background: var(--chart-color-2); }
+.grid { stroke: var(--border); stroke-width: 1; opacity: 0.6; }
+.zero { stroke: var(--muted-foreground); stroke-width: 1; opacity: 0.6; }
+.tick { fill: var(--muted-foreground); font-size: 11px; }
+.line { fill: none; stroke: var(--chart-color-1); stroke-width: 2.5; stroke-linejoin: round; }
+.ghost { fill: none; stroke: var(--muted-foreground); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.node { fill: var(--card); stroke: var(--chart-color-1); stroke-width: 2; }
+.nodeIn { fill: var(--chart-color-1); stroke: var(--card); stroke-width: 2; }
+.cross { stroke: var(--muted-foreground); stroke-width: 1; opacity: 0.45; }
+.dot { fill: var(--foreground); stroke: var(--card); stroke-width: 2; }
+.hit { fill: transparent; }
+.band { fill: var(--muted); opacity: 0.6; }
+.fill1 { fill: var(--chart-color-1); }
+.fill2 { fill: var(--chart-color-2); }
+.meter { height: 8px; border-radius: 99px; background: var(--muted); overflow: hidden; margin: 6px 0 4px; }
+.meter i { display: block; height: 100%; border-radius: 99px; background: var(--chart-color-1); transition: width var(--animation-duration-slow); }
+.over i { background: repeating-linear-gradient(135deg, var(--error) 0 5px, color-mix(in srgb, var(--error) 55%, transparent) 5px 8px); }

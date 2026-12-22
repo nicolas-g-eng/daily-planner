@@ -1,0 +1,15 @@
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: var(--spacing-4); }
+.head { background: var(--card); text-align: center; padding: 6px 0; font-size: 0.75rem; color: var(--muted-foreground); }
+.day { display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-height: 5.6rem; min-width: 0; padding: 6px; border: 0; background: var(--card); color: inherit; font: 400 0.72rem var(--font-family-base); text-align: left; cursor: pointer; }
+.day b { font-size: 0.82rem; font-weight: 600; }
+.day span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; border-radius: 4px; background: var(--muted); }
+.day i { display: none; }
+.out { opacity: 0.45; }
+.today b { color: var(--primary-foreground); background: var(--primary); border-radius: 99px; width: 1.5rem; text-align: center; }
+.done { color: var(--success); }
+.failed { color: var(--error); }
+@media (max-width: 700px) {
+  .day { min-height: 3.2rem; align-items: center; }
+  .day span, .day small { display: none; }
+  .day i { display: block; font-style: normal; font-size: 0.68rem; color: var(--primary); font-weight: 700; }
+}

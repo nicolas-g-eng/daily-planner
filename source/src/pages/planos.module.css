@@ -1,0 +1,7 @@
+.nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-2); margin: var(--spacing-4) 0; }
+.nav b { font-family: var(--font-family-display); font-size: 1.15rem; min-width: 12rem; text-align: center; }
+.timeline { display: flex; gap: var(--spacing-3); overflow-x: auto; padding: var(--spacing-4) 0; margin-bottom: var(--spacing-4); }
+.year { flex: 0 0 12rem; display: flex; flex-direction: column; gap: 6px; border-top: 2px solid var(--primary); padding-top: var(--spacing-2); position: relative; font-size: 0.8rem; }
+.year::before { content: ""; position: absolute; top: -6px; left: 0; width: 10px; height: 10px; border-radius: 9px; background: var(--primary); }
+.year b { font-family: var(--font-family-monospace); }
+.year button { align-self: flex-start; }
