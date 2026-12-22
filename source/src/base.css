@@ -32,6 +32,7 @@
   --info: #1769aa; --info-foreground: #ffffff; --info-hover: #135a92; --info-active: #104d7d;
   --border: #dde3df;
   --chart-color-1: #0a7d48; --chart-color-2: #2a6fc4;
+  --cat-1: #2a78d6; --cat-2: #eb6834; --cat-3: #1baf7a; --cat-4: #b87700; --cat-5: #e87ba4; --cat-6: #4a3aa7;
   --shadow-lg: 0 16px 40px rgb(20 20 30 / 0.18);
   --font-family-base: 'Geist Variable', system-ui, sans-serif;
   --font-family-display: 'Geist Variable', system-ui, sans-serif;
@@ -60,6 +61,7 @@
   --info: #62b4f0; --info-foreground: #06121f; --info-hover: #7cc1f3; --info-active: #92ccf5;
   --border: #232a26;
   --chart-color-1: #1fae66; --chart-color-2: #3b87d9;
+  --cat-1: #3987e5; --cat-2: #d95926; --cat-3: #199e70; --cat-4: #c98500; --cat-5: #d55181; --cat-6: #9085e9;
   --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.55);
   --font-family-base: 'Geist Variable', system-ui, sans-serif;
   --font-family-display: 'Geist Variable', system-ui, sans-serif;
