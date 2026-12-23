@@ -56,7 +56,7 @@ export default function Pagar({ api }: { api: Api }) {
             <div key={title}>
               <h3 className={c.day}><span>{title}</span><span>{planner.money(-list.reduce((t, d) => t + Math.min(0, d.brl), 0))} a pagar</span></h3>
               {list.map((d, i) => (
-                <div key={i} className={c.item}>
+                <div key={i} className={`${c.item} ${d.plan ? c.tap : ""}`} onClick={(e) => { if (d.plan && !(e.target as HTMLElement).closest("button, a")) setForm(plannedForm(api, d.plan)); }}>
                   <Lead data={data} due={d} />
                   <div className={c.body}>{d.name}<div className={s.muted}>{when(d.date)} · {d.date < today ? <span className={c.late}>⚠ atrasada</span> : dueHint(data, d)}{d.plan?.check && " · confirmar valor"}</div></div>
                   <span className={`${c.value} ${d.amount > 0 ? s.good : ""}`}>{d.amount > 0 ? "+" : ""}{planner.money(d.amount, d.card?.currency ?? planner.currencyOf(data, d.plan?.accountId ?? null))}</span>
@@ -72,7 +72,7 @@ export default function Pagar({ api }: { api: Api }) {
             <div key={title as string}>
               <h3 className={c.day}><span>{title as string}</span><span>{planner.money(Math.abs(sum(list as planner.Planned[])))} por mês</span></h3>
               {(list as planner.Planned[]).map((p) => (
-                <div key={p.id} className={c.rep}>
+                <div key={p.id} className={`${c.rep} ${c.tap}`} onClick={(e) => { if (!(e.target as HTMLElement).closest("button, a")) setForm(plannedForm(api, p)); }}>
                   <div className={c.body}>{p.name}<div className={s.muted}>{describe(p)}</div></div>
                   <span className={c.value}>{planner.money(Math.abs(p.amount), planner.currencyOf(data, p.accountId))}</span>
                   {p.check && <div className={c.late} style={{ gridColumn: "1 / -1", fontWeight: 500 }}>Confirmar: {p.note}</div>}

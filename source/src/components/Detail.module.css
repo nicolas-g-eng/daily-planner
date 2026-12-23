@@ -1,0 +1,9 @@
+.title { margin: 0 0 var(--spacing-3); padding-right: 2.5rem; font: 700 1.1rem var(--font-family-display); }
+.facts { display: flex; flex-wrap: wrap; gap: var(--spacing-4); margin: 0 0 var(--spacing-3); }
+.facts dt { font-size: 0.74rem; color: var(--muted-foreground); }
+.facts dd { margin: 0; font-weight: 700; font-size: 1.15rem; }
+.list { list-style: none; margin: var(--spacing-3) 0 0; padding: 0; }
+.list button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; border: 0; border-top: 1px solid var(--border); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.list span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.list small { display: block; color: var(--muted-foreground); font-size: 0.74rem; }
+.list b { white-space: nowrap; font-weight: 600; }

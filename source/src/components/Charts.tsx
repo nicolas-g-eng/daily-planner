@@ -51,7 +51,7 @@ export const Route = ({ series, height = 220, other, long }: { series: Point[]; 
         <b>{hover === null ? "Menor saldo" : "Saldo"} em {long ? planner.br(p.day) : planner.br(p.day).slice(0, 5)}: <span className={p.value < 0 ? c.neg : ""}>{planner.money(p.value)}</span></b>
         <span>{p.items.map((i) => `${i.name} ${i.brl > 0 ? "+" : "−"}${planner.money(Math.abs(i.brl))}`).join(", ") || "Sem conta nesse dia"}</span>
       </div>
-      <svg width={w} height={height} role="img" aria-label={`Saldo previsto. Menor valor ${planner.money(series[low].value)} em ${planner.br(series[low].day)}.`} onPointerMove={(e) => setHover(nearest(e, left, width, series.length))} onPointerDown={(e) => setHover(nearest(e, left, width, series.length))} onPointerLeave={() => setHover(null)}>
+      <svg width={w} height={height} role="img" aria-label={`Saldo previsto. Menor valor ${planner.money(series[low].value)} em ${planner.br(series[low].day)}.`} onPointerMove={(e) => setHover(nearest(e, left, width, series.length))} onPointerDown={(e) => setHover(nearest(e, left, width, series.length))} onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}>
         <Grid ticks={ticks} y={y} w={w} left={left} />
         {other && <path d={path(other)} className={c.ghost} />}
         <path d={path(series)} className={c.line} />
@@ -65,7 +65,7 @@ export const Route = ({ series, height = 220, other, long }: { series: Point[]; 
 };
 
 /** duas séries lado a lado por mês */
-export const Bars = ({ labels, series, height = 220 }: { labels: string[]; series: { name: string; values: number[] }[]; height?: number }) => {
+export const Bars = ({ labels, series, height = 220, onSelect }: { labels: string[]; series: { name: string; values: number[] }[]; height?: number; onSelect?: (i: number) => void }) => {
   const [ref, w] = useWidth();
   const [hover, setHover] = useState<number | null>(null);
   const left = 46, width = w - left - 4;
@@ -76,7 +76,7 @@ export const Bars = ({ labels, series, height = 220 }: { labels: string[]; serie
   return (
     <div ref={ref} className={c.wrap}>
       <div className={c.legend} aria-live="polite"><b>{labels[at]}</b>{series.map((s, i) => <span key={s.name}><i className={i ? c.key2 : c.key1} />{s.name} {planner.money(s.values[at])}</span>)}</div>
-      <svg width={w} height={height} role="img" aria-label={series.map((s) => s.name).join(" e ") + " por mês"} onPointerLeave={() => setHover(null)}>
+      <svg width={w} height={height} role="img" aria-label={series.map((s) => s.name).join(" e ") + " por mês"} onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}>
         <Grid ticks={ticks} y={y} w={w} left={left} />
         {labels.map((l, i) => (
           <g key={l} onPointerEnter={() => setHover(i)} onPointerDown={() => setHover(i)}>
@@ -86,6 +86,7 @@ export const Bars = ({ labels, series, height = 220 }: { labels: string[]; serie
           </g>
         ))}
       </svg>
+      {onSelect && <button type="button" className={c.more} onClick={() => onSelect(at)}>Ver os lançamentos de {labels[at]}</button>}
     </div>
   );
 };

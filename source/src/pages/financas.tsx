@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { usePlanner } from "../helpers/usePlanner";
-import { FormDialog, type FormSpec } from "../components/FormDialog";
+import { RecordSheet, type Entry } from "../components/RecordSheet";
 import { Skeleton } from "../components/Skeleton";
-import { recordForm, type Api } from "../lib/forms";
+import { type Api } from "../lib/forms";
 import s from "../components/Shell.module.css";
 import c from "../finance/finance.module.css";
 import Resumo from "../finance/Resumo";
@@ -20,7 +20,7 @@ const tabs = { resumo: ["Resumo", Resumo], pagar: ["A pagar", Pagar], extrato: [
 export default function Finance() {
   const { data, error, act, save } = usePlanner();
   const [params] = useSearchParams();
-  const [form, setForm] = useState<FormSpec>(null);
+  const [entry, setEntry] = useState<Entry>(null);
   if (error) return <div className={s.card}>{error.message}</div>;
   if (!data) return <Skeleton style={{ height: "24rem" }} />;
   const api: Api = { data, act, save };
@@ -33,15 +33,15 @@ export default function Finance() {
       <title>Finanças | Daily Planner</title>
       <header className={s.head}>
         <h1 className={s.title}>Finanças</h1>
-        <button className={`${s.btn} ${s.main_btn}`} onClick={() => setForm(recordForm(api))} disabled={empty}>Novo lançamento</button>
+        <button className={`${s.btn} ${s.main_btn}`} onClick={() => setEntry({})} disabled={empty}>Novo lançamento</button>
       </header>
       <nav className={c.tabs} aria-label="Seções de finanças">
         {Object.entries(tabs).map(([id, [label]]) => <Link key={id} to={`/financas?aba=${id}`} aria-current={current === id ? "page" : undefined} ref={(el) => { if (el && current === id) el.scrollIntoView({ block: "nearest", inline: "nearest" }); }}>{label}</Link>)}
       </nav>
       {empty && current !== "mais" ? (
         <div className={s.card}><div className={s.empty}>Ainda não há contas. <Link to="/financas?aba=mais">Crie uma conta</Link> ou traga seus dados em <Link to="/ajustes">Ajustes</Link>.</div></div>
-      ) : <View api={api} key={current + (params.get("f") ?? "")} />}
-      <FormDialog spec={form} close={() => setForm(null)} />
+      ) : <View api={api} key={current + (params.get("f") ?? "") + (params.get("conta") ?? "")} />}
+      <RecordSheet api={api} entry={entry} close={() => setEntry(null)} />
     </>
   );
 }

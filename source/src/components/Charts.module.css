@@ -26,3 +26,5 @@
 .meter i { display: block; height: 100%; border-radius: 99px; background: var(--chart-color-1); transition: width var(--animation-duration-slow); }
 .over i { background: repeating-linear-gradient(135deg, var(--error) 0 5px, color-mix(in srgb, var(--error) 55%, transparent) 5px 8px); }
 .ring { stroke: var(--card); stroke-width: 2; }
+
+.more { align-self: flex-start; margin-top: 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: none; color: var(--foreground); font: 600 0.76rem var(--font-family-base); padding: 6px 10px; cursor: pointer; }

@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { planner } from "../helpers/planner";
 import { Bars, Meter } from "../components/Charts";
+import { Detail, counted, type DetailSpec } from "../components/Detail";
+import { RecordSheet, type Entry } from "../components/RecordSheet";
 import { type Api, catName } from "../lib/forms";
 import s from "../components/Shell.module.css";
 import c from "./finance.module.css";
@@ -11,6 +13,8 @@ export default function Relatorios({ api }: { api: Api }) {
   const { data } = api;
   const [month, setMonth] = useState(planner.today().slice(0, 7));
   const [span, setSpan] = useState(6);
+  const [detail, setDetail] = useState<DetailSpec>(null);
+  const [entry, setEntry] = useState<Entry>(null);
   const ref = `${month || planner.today().slice(0, 7)}-01`;
   const period = planner.range("month", ref);
   const previous = planner.range("month", planner.addMonths(period.start, -1));
@@ -55,11 +59,11 @@ export default function Relatorios({ api }: { api: Api }) {
         <div><span className={s.eyebrow}>Guardado do que entrou</span><b className={s.big}>{rate === null ? "sem entrada" : `${rate}%`}</b></div>
       </div>
       <div className={s.grid}>
-        <section className={s.card}><h2>Entrou e saiu</h2><Bars labels={labels} series={[{ name: "Entrou", values: flows.map((f) => f.income) }, { name: "Saiu", values: flows.map((f) => f.expense) }]} /></section>
+        <section className={s.card}><h2>Entrou e saiu</h2><Bars onSelect={(i) => setDetail({ title: `Lançamentos de ${labels[i]}`, records: counted(data).filter((r) => r.date >= months[i].start && r.date.slice(0, 10) <= months[i].end) })} labels={labels} series={[{ name: "Entrou", values: flows.map((f) => f.income) }, { name: "Saiu", values: flows.map((f) => f.expense) }]} /></section>
         <section className={s.card}>
           <h2>Categorias do mês</h2>
           {!now.length && <div className={s.empty}>Sem despesas no mês.</div>}
-          {now.map(([id, v]) => <div key={id} className={c.env}><div className={c.envHead}><span>{catName(data, id)}</span><b>{planner.money(v)}</b></div><Meter value={v} max={now[0][1]} over={false} /><div className={s.muted}>{delta(v, before.get(id) ?? 0)}</div></div>)}
+          {now.map(([id, v]) => <div key={id} className={`${c.env} ${c.tap}`} role="button" tabIndex={0} onClick={() => setDetail({ title: catName(data, id), records: counted(data).filter((r) => r.amount < 0 && (r.categoryId ?? "") === id && r.date >= period.start && r.date.slice(0, 10) <= period.end), note: delta(v, before.get(id) ?? 0) })}><div className={c.envHead}><span>{catName(data, id)}</span><b>{planner.money(v)}</b></div><Meter value={v} max={now[0][1]} over={false} /><div className={s.muted}>{delta(v, before.get(id) ?? 0)}</div></div>)}
         </section>
         {list("Por grupo", [...groups].sort((a, b) => b[1] - a[1]))}
         {list("Precisava ou queria?", ([["Obrigatório", natures.must], ["Necessário", natures.need], ["Desejo", natures.want], ["Sem classificação", natures.none]] as [string, number][]).filter((x) => x[1] > 0))}
@@ -74,6 +78,8 @@ export default function Relatorios({ api }: { api: Api }) {
           </dl>
         </section>
       </div>
+      <Detail data={data} spec={detail} close={() => setDetail(null)} edit={(record) => setEntry({ record })} />
+      <RecordSheet api={api} entry={entry} close={() => setEntry(null)} />
     </>
   );
 }

@@ -4,3 +4,9 @@
 .list button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 10px; border: 0; border-radius: var(--radius); background: none; color: inherit; font: 500 0.9rem var(--font-family-base); text-align: left; cursor: pointer; }
 .list small { color: var(--muted-foreground); white-space: nowrap; }
 .list button:hover, .list .on { background: var(--muted); }
+.title { margin: 0 0 var(--spacing-3); padding-right: 2.5rem; font: 700 1.1rem var(--font-family-display); }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: var(--spacing-4); }
+.choices button { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--secondary); color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
+.choices button svg { grid-row: span 2; color: var(--primary); }
+.choices button small { color: var(--muted-foreground); font-size: 0.72rem; }
+.choices button:first-child { grid-column: 1 / -1; border-color: var(--primary); }

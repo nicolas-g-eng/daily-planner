@@ -39,7 +39,7 @@ export const Accounts = ({ data }: { data: planner.Data }) => (
       const v = planner.balance(data, a);
       const tone = tones.find(([re]) => re.test(a.name.toLowerCase()))?.[1] ?? spare[i % spare.length];
       return (
-        <Link key={a.id} to="/financas?aba=extrato" className={m.tile} style={{ background: tone }}>
+        <Link key={a.id} to={`/financas?aba=extrato&conta=${a.id}`} className={m.tile} style={{ background: tone }}>
           <span>{a.type === "cartao" ? `Fatura ${a.name.replace(/\s*(cartão de crédito)?\s*\(fatura\)|cartão de crédito/gi, "").trim()}` : a.name}</span>
           <b>{planner.money(v, a.currency)}</b>
         </Link>

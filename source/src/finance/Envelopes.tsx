@@ -49,7 +49,7 @@ export default function Envelopes({ api }: { api: Api }) {
           const history = [3, 2, 1].map((n) => planner.spent(data, b, b.period === "week" ? planner.addDays(today, -7 * n) : planner.addMonths(today.slice(0, 8) + "01", b.period === "year" ? -12 * n : -n)));
           const past = history.filter((v) => v > 0);
           return (
-            <section key={b.id} className={s.card}>
+            <section key={b.id} className={`${s.card} ${c.tap}`} onClick={(e) => { if (!(e.target as HTMLElement).closest("button")) edit(b); }}>
               <h2>{b.name}<span>{periods.find((p) => p[0] === b.period)?.[1]}</span></h2>
               <b className={`${s.big} ${rest < 0 ? s.bad : ""}`}>{rest < 0 ? `▼ passou ${planner.money(-rest)}` : `restam ${planner.money(rest)}`}</b>
               <Meter value={value} max={b.amount} />

@@ -84,3 +84,10 @@
 .quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: 2px; margin-bottom: var(--spacing-4); background: var(--card); border-radius: var(--radius-lg); padding: 6px; }
 .quick button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; background: none; border: 0; border-radius: var(--radius); color: inherit; font: 500 0.75rem var(--font-family-base); line-height: 1.25; text-align: center; cursor: pointer; }
 .quick button:hover { background: var(--secondary); }
+.tap { cursor: pointer; }
+.tap:active { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.tx { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 11px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+.tx:last-child { border-bottom: 0; }
+.tx:active { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.under { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.under select { max-width: 15rem; }

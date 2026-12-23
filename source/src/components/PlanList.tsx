@@ -34,7 +34,7 @@ export const PlanList = ({ plans, empty }: { plans: planner.Plan[]; empty?: stri
         const parent = data?.plans.find((x) => x.id === plan.parentId);
         const state = plan.status === "done" ? "Cumprido" : plan.status === "failed" ? "Não cumprido" : late ? "Atrasado" : "Em aberto";
         return (
-          <div key={plan.id} className={`${p.item} ${plan.status === "done" ? p.done : plan.status === "failed" ? p.failed : late ? p.late : ""}`}>
+          <div key={plan.id} style={{ cursor: "pointer" }} onClick={(e) => { if (!(e.target as HTMLElement).closest("button, a, ul")) setForm({ title: "Editar plano", fields: [{ name: "title", label: "Título" }, areaField, ...extraFields, { name: "notes", label: "Anotações", type: "textarea", optional: true }], initial: plan, onSubmit: (v) => save("plans", { ...v, goal: v.goal ?? 0, done: v.done ?? 0, repeat: v.repeat ?? "" }, plan.id) }); }} className={`${p.item} ${plan.status === "done" ? p.done : plan.status === "failed" ? p.failed : late ? p.late : ""}`}>
             <span className={p.mark} aria-hidden="true">{plan.status === "done" ? <Check size={16} /> : plan.status === "failed" ? <X size={16} /> : <Circle size={14} />}</span>
             <div className={s.grow}>
               <b>{plan.title}</b>

@@ -5,13 +5,20 @@ import { toast } from "sonner";
 import { Dialog, DialogContent } from "./Dialog";
 import { planner } from "../helpers/planner";
 import { usePlanner } from "../helpers/usePlanner";
+import { RecordSheet, type Entry } from "./RecordSheet";
+import { FormDialog, type FormSpec } from "./FormDialog";
+import { plannedForm, type Api } from "../lib/forms";
+import { ArrowDownCircle, ArrowUpCircle, ArrowLeftRight, CalendarClock, ListTodo } from "lucide-react";
 import p from "./Palette.module.css";
 
 const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const screens: [string, string][] = [["Hoje", "/"], ["Planos e metas", "/planos"], ["Mapas", "/mapas"], ["Hábitos e revisão", "/habitos"], ["Resumo das finanças", "/financas"], ["Contas a pagar", "/financas?aba=pagar"], ["Lançamentos", "/financas?aba=extrato"], ["Envelopes", "/financas?aba=envelopes"], ["Simulador: posso comprar?", "/financas?aba=comprar"], ["O que cabe no meu bolso", "/financas?aba=comprar&m=quanto"], ["Relatórios", "/financas?aba=relatorios"], ["Importar extrato", "/financas?aba=importar"], ["Contas, metas e listas", "/financas?aba=mais"], ["Ajustes", "/ajustes"]];
 type Action = { label: string; hint: string; run: () => void | Promise<unknown> };
 
-const Body = ({ close }: { close: () => void }) => {
+type Start = "out" | "in" | "transfer" | "bill" | "task";
+const choices: [Start, string, string, typeof ListTodo][] = [["out", "Gastei", "uma despesa", ArrowUpCircle], ["in", "Recebi", "dinheiro que entrou", ArrowDownCircle], ["transfer", "Transferi", "entre minhas contas", ArrowLeftRight], ["bill", "Conta a pagar", "fixa ou parcela", CalendarClock], ["task", "Tarefa ou meta", "um plano", ListTodo]];
+
+const Body = ({ close, start }: { close: () => void; start: (k: Start) => void }) => {
   const { data, save } = usePlanner();
   const navigate = useNavigate();
   const [text, setText] = useState("");
@@ -38,21 +45,44 @@ const Body = ({ close }: { close: () => void }) => {
   const run = (a?: Action) => { if (!a) return; close(); void Promise.resolve(a.run()).catch(() => {}); };
   return (
     <>
-      <input className={p.input} autoFocus value={text} placeholder="42,90 mercado, uma tarefa, ou o que procura" aria-label="Adicionar ou buscar" onChange={(e) => { setText(e.target.value); setAt(0); }}
+      <h2 className={p.title}>O que você quer adicionar?</h2>
+      <div className={p.choices}>
+        {choices.map(([k, label, hint, Icon]) => <button type="button" key={k} onClick={() => start(k)}><Icon size={22} aria-hidden="true" /><b>{label}</b><small>{hint}</small></button>)}
+      </div>
+      <input className={p.input} value={text} placeholder="ou digite: 42,90 mercado, ou o que procura" aria-label="Adicionar ou buscar" onChange={(e) => { setText(e.target.value); setAt(0); }}
         onKeyDown={(e) => {
           if (e.key === "Enter") { e.preventDefault(); run(actions[index]); }
           if (e.key === "ArrowDown") { e.preventDefault(); setAt(Math.min(actions.length - 1, index + 1)); }
           if (e.key === "ArrowUp") { e.preventDefault(); setAt(Math.max(0, index - 1)); }
         }} />
-      <ul className={p.list}>
+      {q && <ul className={p.list}>
         {actions.map((a, i) => <li key={i}><button className={i === index ? p.on : ""} onClick={() => run(a)}><span>{a.label}</span><small>{a.hint}</small></button></li>)}
-      </ul>
+      </ul>}
     </>
   );
 };
 
-export const Palette = ({ open, close }: { open: boolean; close: () => void }) => (
-  <Dialog open={open} onOpenChange={(o) => !o && close()}>
-    <DialogContent><Body close={close} /></DialogContent>
-  </Dialog>
-);
+export const Palette = ({ open, close }: { open: boolean; close: () => void }) => {
+  const { data, act, save } = usePlanner();
+  const navigate = useNavigate();
+  const [entry, setEntry] = useState<Entry>(null);
+  const [form, setForm] = useState<FormSpec>(null);
+  const api: Api | null = data ? { data, act, save } : null;
+  const start = (k: Start) => {
+    close();
+    if (!api) return;
+    if (k !== "task" && !api.data.accounts.length) { navigate("/financas?aba=mais"); return; }
+    if (k === "bill") setForm(plannedForm(api));
+    else if (k === "task") setForm({ title: "Nova tarefa ou meta", fields: [{ name: "title", label: "O que fazer" }, { name: "horizon", label: "Para quando", type: "select", options: planner.horizons.map((h) => [h.id, h.label]) }, { name: "due", label: "Data limite", type: "date" }, { name: "area", label: "Área", type: "select", options: planner.areas.map((a) => [a, a]) }], initial: { horizon: "day", due: planner.today(), area: "Pessoal" }, onSubmit: (v) => save("plans", { ...v, status: "open", progress: 0, notes: "", parentId: null, repeat: "", goal: 0, done: 0 }) });
+    else setEntry({ kind: k });
+  };
+  return (
+    <>
+      <Dialog open={open} onOpenChange={(o) => !o && close()}>
+        <DialogContent><Body close={close} start={start} /></DialogContent>
+      </Dialog>
+      {api && <RecordSheet api={api} entry={entry} close={() => setEntry(null)} />}
+      <FormDialog spec={form} close={() => setForm(null)} />
+    </>
+  );
+};

@@ -40,3 +40,12 @@
 .list div { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list small { display: block; color: var(--muted-foreground); }
 .list b { white-space: nowrap; }
+
+.more { align-self: flex-start; margin-top: 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: none; color: var(--foreground); font: 600 0.76rem var(--font-family-base); padding: 6px 10px; cursor: pointer; }
+.explain { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 6px; padding: 8px 10px; border-radius: var(--radius); background: var(--secondary); font-size: 0.8rem; }
+.explain .more { margin-top: 4px; }
+.tap { cursor: pointer; }
+button.kpi, button.hbar { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+button.hbar { display: block; width: 100%; border: 0; background: none; padding-left: 0; padding-right: 0; }
+.list li.tap:hover, .legend li:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.legend li { cursor: pointer; }

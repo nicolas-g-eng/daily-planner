@@ -1,30 +1,29 @@
-import { Ban, Pencil, Undo2 } from "lucide-react";
 import { CatDot } from "../components/Money";
 import React, { useState } from "react";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { planner } from "../helpers/planner";
-import { FormDialog, type FormSpec } from "../components/FormDialog";
+import { RecordSheet, type Entry } from "../components/RecordSheet";
 import { Viewer } from "../components/Attachments";
 import { attach } from "../lib/store";
 import { accept } from "../lib/files";
 import { pdfRows } from "../lib/pdf";
 import { receipt } from "../lib/statement";
 import { guess } from "../lib/reconcile";
-import { type Api, run, recordForm, transferForm, catName, catOptions } from "../lib/forms";
+import { type Api, run, catName, catOptions } from "../lib/forms";
 import s from "../components/Shell.module.css";
 import c from "./finance.module.css";
 
 export default function Extrato({ api }: { api: Api }) {
   const { data, save } = api;
   const [params] = useSearchParams();
-  const [month, setMonth] = useState(params.get("f") === "sem" ? "" : planner.today().slice(0, 7));
+  const [month, setMonth] = useState(params.get("f") === "sem" || params.get("conta") ? "" : planner.today().slice(0, 7));
   const [search, setSearch] = useState("");
-  const [account, setAccount] = useState("");
+  const [account, setAccount] = useState(params.get("conta") ?? "");
   const [only, setOnly] = useState(params.get("f") === "sem");
   const [limit, setLimit] = useState(80);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState<FormSpec>(null);
+  const [entry, setEntry] = useState<Entry>(null);
 
   const rows = data.records.filter((r) => (!month || r.date.startsWith(month)) && (!account || r.accountId === account) && (!only || planner.unsorted(data, r)) && (!search || `${r.note} ${r.payee} ${catName(data, r.categoryId)} ${r.labels.join(" ")} ${r.amount.toFixed(2).replace(".", ",")}`.toLowerCase().includes(search.toLowerCase())));
   const shown = rows.slice(0, limit);
@@ -43,7 +42,7 @@ export default function Extrato({ api }: { api: Api }) {
         toast.success(`Comprovante guardado no lançamento de ${planner.money(Math.abs(found.amount))} de ${planner.br(found.date)}.`);
       } else {
         const categoryId = guess(data, { date: info.date ?? planner.today(), amount: -(info.amount ?? 1), note: info.payee });
-        setForm(recordForm(api, undefined, { kind: "out", amount: info.amount ?? "", date: info.date ?? planner.today(), payee: info.payee, categoryId, attachments: [saved] }));
+        setEntry({ preset: { kind: "out", amount: info.amount ?? "", date: info.date ?? planner.today(), payee: info.payee, categoryId, attachments: [saved] } });
       }
     } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
   };
@@ -59,7 +58,7 @@ export default function Extrato({ api }: { api: Api }) {
   return (
     <section className={s.card}>
       <div className={s.tools}>
-        <button className={s.btn} onClick={() => setForm(transferForm(api))} disabled={data.accounts.length < 2}>Transferir</button>
+        <button className={s.btn} onClick={() => setEntry({ kind: "transfer" })} disabled={data.accounts.length < 2}>Transferir</button>
         <label className={s.btn}>{busy ? "Lendo..." : "Lançar por comprovante"}<input type="file" accept={accept} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void fromReceipt(f); e.target.value = ""; }} /></label>
         <button className={s.btn} onClick={csv}>Exportar CSV</button>
       </div>
@@ -77,21 +76,19 @@ export default function Extrato({ api }: { api: Api }) {
           <div key={day}>
             <h3 className={c.day}><span>{planner.range("day", day).label}</span><span>{sum > 0 ? "+" : ""}{planner.money(sum)}</span></h3>
             {list.map((r) => (
-              <div key={r.id} className={c.item}>
+              <div key={r.id} className={c.tx} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) setEntry({ record: r }); }} onClick={(e) => { if (!(e.target as HTMLElement).closest("button, select, a, label, input, dialog")) setEntry({ record: r }); }}>
                 <CatDot data={data} category={r.categoryId} name={r.payee || r.note} transfer={!!r.transferId} />
                 <div className={`${c.body} ${r.voided ? c.off : ""}`}>
                   {r.payee || r.note || (r.transferId ? "Transferência" : catName(data, r.categoryId))}
-                  <div className={s.muted}>{[r.transferId ? "Transferência" : r.neutral ? "Não conta como gasto nem ganho" : null, accName(r.accountId), r.payee && r.note, ...r.labels.map((l) => `#${l}`)].filter(Boolean).join(" · ")}</div>
+                  <div className={s.muted}>{[r.transferId ? "Transferência" : r.neutral ? "Não conta como gasto nem ganho" : r.payee || r.note ? catName(data, r.categoryId) : null, accName(r.accountId), r.payee && r.note, ...r.labels.map((l) => `#${l}`), r.voided ? "Anulado" : null].filter(Boolean).join(" · ")}</div>
                 </div>
-                {!r.transferId && !r.voided && (planner.unsorted(data, r)
-                  ? <select className={s.field} value="" aria-label={`Categoria de ${r.payee || r.note}`} onChange={(e) => run(save("records", { categoryId: e.target.value, note: r.note.replace(/\s*\(?(sem identifica\S+|categoria a definir)\)?\.?/gi, "").trim() }, r.id))}><option value="">Escolher categoria</option>{catOptions(data).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-                  : <span className={s.muted}>{catName(data, r.categoryId)}</span>)}
                 <span className={`${c.value} ${r.amount > 0 ? s.good : ""} ${r.voided ? c.off : ""}`}>{r.amount > 0 ? "+" : ""}{planner.money(r.amount, planner.currencyOf(data, r.accountId))}</span>
-                <span className={s.tools}>
-                  <Viewer items={r.attachments} />
-                  {!r.voided && !r.transferId && <button className={s.icon} aria-label="Editar" title="Editar" onClick={() => setForm(recordForm(api, r))}><Pencil size={16} /></button>}
-                  <button className={s.icon} aria-label={r.voided ? "Restaurar" : "Anular"} title={r.voided ? "Restaurar" : "Anular"} onClick={() => run(save("records", { voided: !r.voided }, r.id))}>{r.voided ? <Undo2 size={16} /> : <Ban size={16} />}</button>
-                </span>
+                {(r.attachments.length > 0 || (!r.transferId && !r.voided && planner.unsorted(data, r))) && (
+                  <div className={c.under}>
+                    {!r.transferId && !r.voided && planner.unsorted(data, r) && <select className={s.field} value="" aria-label={`Categoria de ${r.payee || r.note}`} onChange={(e) => run(save("records", { categoryId: e.target.value, note: r.note.replace(/\s*\(?(sem identifica\S+|categoria a definir)\)?\.?/gi, "").trim() }, r.id))}><option value="">Escolher categoria</option>{catOptions(data).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
+                    <Viewer items={r.attachments} />
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -99,7 +96,7 @@ export default function Extrato({ api }: { api: Api }) {
       })}
       {!rows.length && <div className={s.empty}>{only ? "Tudo classificado." : "Nenhum lançamento com esse filtro."}</div>}
       {rows.length > limit && <button className={s.btn} onClick={() => setLimit(limit + 150)}>Mostrar mais ({rows.length - limit})</button>}
-      <FormDialog spec={form} close={() => setForm(null)} />
+      <RecordSheet api={api} entry={entry} close={() => setEntry(null)} />
     </section>
   );
 }

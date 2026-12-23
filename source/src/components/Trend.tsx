@@ -30,7 +30,7 @@ const pick = (e: React.PointerEvent<SVGSVGElement>, left: number, width: number,
 
 export type Series = { name: string; values: (number | null)[]; color: string; dashed?: boolean; area?: boolean };
 /** linhas no mesmo eixo; a área fica vermelha abaixo de zero */
-export const Lines = ({ labels, series, height = 230, start, today }: { labels: string[]; series: Series[]; height?: number; start?: number; today?: number }) => {
+export const Lines = ({ labels, series, height = 230, start, today, describe }: { labels: string[]; series: Series[]; height?: number; start?: number; today?: number; describe?: (i: number) => React.ReactNode }) => {
   const [ref, w] = useWidth();
   const id = useId().replace(/:/g, "");
   const [hover, setHover] = useState<number | null>(null);
@@ -44,7 +44,7 @@ export const Lines = ({ labels, series, height = 230, start, today }: { labels: 
   return (
     <div ref={ref} className={c.wrap}>
       <div className={c.legend} aria-live="polite"><b>{labels[at]}</b>{series.map((s) => s.values[at] !== null && s.values[at] !== undefined && <span key={s.name}><i style={{ background: s.color }} />{s.name} {planner.money(s.values[at]!)}</span>)}</div>
-      <svg width={w} height={height} role="img" aria-label={series.map((s) => s.name).join(" e ")} onPointerMove={(e) => setHover(pick(e, left, width, n))} onPointerDown={(e) => setHover(pick(e, left, width, n))} onPointerLeave={() => setHover(null)}>
+      <svg width={w} height={height} role="img" aria-label={series.map((s) => s.name).join(" e ")} onPointerMove={(e) => setHover(pick(e, left, width, n))} onPointerDown={(e) => setHover(pick(e, left, width, n))} onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)} onClick={(e) => setHover(pick(e as unknown as React.PointerEvent<SVGSVGElement>, left, width, n))}>
         <defs>
           {series.map((s, k) => <linearGradient key={k} id={`${id}g${k}`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2={h}><stop offset="0" stopColor={s.color} stopOpacity="0.38" /><stop offset="1" stopColor={s.color} stopOpacity="0.02" /></linearGradient>)}
           <clipPath id={`${id}up`}><rect x="0" y="0" width={w} height={zero} /></clipPath>
@@ -68,6 +68,7 @@ export const Lines = ({ labels, series, height = 230, start, today }: { labels: 
         {series.map((s, k) => s.values[at] !== null && s.values[at] !== undefined && <circle key={k} cx={x(at)} cy={y(s.values[at]!)} r={5} fill={s.color} className={c.ring} />)}
         {labels.map((l, i) => (i % every === 0 && x(i) < w - 24) && <text key={i} x={x(i)} y={height - 4} textAnchor={i ? "middle" : "start"} className={c.tick}>{l}</text>)}
       </svg>
+      {describe && <div className={d.explain} aria-live="polite">{describe(at)}</div>}
     </div>
   );
 };
@@ -79,7 +80,7 @@ export const Spark = ({ values, color }: { values: number[]; color: string }) =>
 };
 
 /** um valor por dia, com a média marcada */
-export const Daily = ({ days, values, height = 180 }: { days: string[]; values: number[]; height?: number }) => {
+export const Daily = ({ days, values, height = 180, onSelect }: { days: string[]; values: number[]; height?: number; onSelect?: (i: number) => void }) => {
   const [ref, w] = useWidth();
   const [hover, setHover] = useState<number | null>(null);
   const left = 40, width = w - left - 4, h = height - 20;
@@ -93,12 +94,12 @@ export const Daily = ({ days, values, height = 180 }: { days: string[]; values: 
   return (
     <div ref={ref} className={c.wrap}>
       <div className={c.legend} aria-live="polite"><b>{dm(days[at])}: {planner.money(values[at])}</b><span>média {planner.money(avg)} por dia</span></div>
-      <svg width={w} height={height} role="img" aria-label="Gasto por dia" onPointerLeave={() => setHover(null)}>
+      <svg width={w} height={height} role="img" aria-label="Gasto por dia" onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}>
         {ticks.map((t) => <g key={t}><line x1={left} x2={w} y1={y(t)} y2={y(t)} className={c.grid} /><text x={left - 6} y={y(t) + 3.5} textAnchor="end" className={c.tick}>{short(t)}</text></g>)}
         {values.map((v, i) => {
           const over = v > ticks[ticks.length - 1], top = y(Math.min(v, ticks[ticks.length - 1])), bw = Math.max(2, slot - 3);
           return (
-            <g key={i} onPointerEnter={() => setHover(i)} onPointerDown={() => setHover(i)}>
+            <g key={i} onPointerEnter={() => setHover(i)} onPointerDown={() => setHover(i)} onClick={() => setHover(i)}>
               <rect x={left + slot * i} y={0} width={slot} height={h} className={c.hit} />
               {v > 0 && <rect x={left + slot * i + 1.5} y={top} width={bw} height={Math.max(1, y(0) - top)} rx={Math.min(3, bw / 2)} style={{ fill: "var(--chart-color-1)" }} opacity={hover === null || hover === i ? 1 : 0.45} />}
               {over && <text x={left + slot * i + slot / 2} y={top - 1} textAnchor="middle" className={c.tick}>▲</text>}
@@ -106,14 +107,15 @@ export const Daily = ({ days, values, height = 180 }: { days: string[]; values: 
             </g>
           );
         })}
-        <line x1={left} x2={w} y1={y(avg)} y2={y(avg)} style={{ stroke: "var(--warning)" }} strokeWidth="1.5" strokeDasharray="5 4" />
+        <line x1={left} x2={w} y1={y(avg)} y2={y(avg)} style={{ stroke: "var(--warning)", pointerEvents: "none" }} strokeWidth="1.5" strokeDasharray="5 4" />
       </svg>
+      {onSelect && <button type="button" className={d.more} onClick={() => onSelect(at)}>Ver o que foi em {dm(days[at])}</button>}
     </div>
   );
 };
 
 /** rosca com no máximo 6 fatias; a legenda numerada traz valor e %, não depende de cor */
-export const Donut = ({ items, label }: { items: [string, number][]; label: string }) => {
+export const Donut = ({ items, label, onSelect }: { items: [string, number][]; label: string; onSelect?: (i: number) => void }) => {
   const [hover, setHover] = useState<number | null>(null);
   const total = items.reduce((t, i) => t + i[1], 0);
   const R = 62, len = 2 * Math.PI * R;
@@ -123,12 +125,12 @@ export const Donut = ({ items, label }: { items: [string, number][]; label: stri
       <svg width="160" height="160" viewBox="0 0 160 160" role="img" aria-label={label}>
         {items.map(([name, v], i) => {
           const part = (v / total) * len, off = -acc; acc += part;
-          return <circle key={name} cx="80" cy="80" r={R} fill="none" stroke={`var(--cat-${i + 1})`} strokeWidth={hover === i ? 28 : 22} strokeDasharray={`${Math.max(0.5, part - 2)} ${len}`} strokeDashoffset={off} transform="rotate(-90 80 80)" onPointerEnter={() => setHover(i)} onPointerDown={() => setHover(i)} onPointerLeave={() => setHover(null)} />;
+          return <circle key={name} cx="80" cy="80" r={R} fill="none" stroke={`var(--cat-${i + 1})`} strokeWidth={hover === i ? 28 : 22} strokeDasharray={`${Math.max(0.5, part - 2)} ${len}`} strokeDashoffset={off} transform="rotate(-90 80 80)" onPointerEnter={() => setHover(i)} onPointerDown={() => setHover(i)} onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)} onClick={() => onSelect?.(i)} />;
         })}
         <text x="80" y="80" textAnchor="middle" className={d.center}>{planner.money(hover === null ? total : items[hover][1])}</text>
         <text x="80" y="97" textAnchor="middle" className={d.centerSub}>{hover === null ? "no mês" : items[hover][0].slice(0, 18)}</text>
       </svg>
-      <ul className={d.legend}>{items.map(([name, v], i) => <li key={name} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)}><i style={{ background: `var(--cat-${i + 1})` }}>{i + 1}</i><span>{name}</span><b>{planner.money(v)}</b><em>{Math.round((v / total) * 100)}%</em></li>)}</ul>
+      <ul className={d.legend}>{items.map(([name, v], i) => <li key={name} role="button" tabIndex={0} onClick={() => onSelect?.(i)} onKeyDown={(e) => e.key === "Enter" && onSelect?.(i)} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)}><i style={{ background: `var(--cat-${i + 1})` }}>{i + 1}</i><span>{name}</span><b>{planner.money(v)}</b><em>{Math.round((v / total) * 100)}%</em></li>)}</ul>
     </div>
   );
 };

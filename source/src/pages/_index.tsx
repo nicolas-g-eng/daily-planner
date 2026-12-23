@@ -8,7 +8,7 @@ import { FormDialog, type FormSpec } from "../components/FormDialog";
 import { Livre } from "../finance/Resumo";
 import { Accounts } from "../components/Money";
 import { Lead, when, Settle } from "../finance/Pagar";
-import { type Api } from "../lib/forms";
+import { type Api, plannedForm } from "../lib/forms";
 import s from "../components/Shell.module.css";
 import c from "../finance/finance.module.css";
 
@@ -48,7 +48,7 @@ export default function Today() {
           <h2>Vence em 15 dias <Link to="/financas?aba=pagar">a pagar</Link></h2>
           {!upcoming.length && <div className={s.empty}>Nada vencendo.</div>}
           {upcoming.map((d, i) => (
-            <div key={i} className={c.item}>
+            <div key={i} className={`${c.item} ${d.plan ? c.tap : ""}`} onClick={(e) => { if (d.plan && !(e.target as HTMLElement).closest("button, a")) setForm(plannedForm(api, d.plan)); }}>
               <Lead data={data} due={d} />
               <div className={c.body}>{d.name}<div className={s.muted}>{when(d.date)}{d.date < today && <span className={c.late}> · ⚠ atrasada</span>}</div></div>
               <span className={`${c.value} ${d.amount > 0 ? s.good : ""}`}>{d.amount > 0 ? "+" : ""}{planner.money(d.amount, d.card?.currency ?? planner.currencyOf(data, d.plan?.accountId ?? null))}</span>
