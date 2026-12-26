@@ -26,6 +26,10 @@ export default function Plans() {
   const own = inside.filter((p) => p.horizon === horizon);
   const smaller = inside.filter((p) => p.horizon !== horizon && planner.horizons.findIndex((h) => h.id === p.horizon) < planner.horizons.findIndex((h) => h.id === horizon));
   const all = [...own, ...smaller];
+  // no ano, cada meta grande aparece com as metas e passos que fazem parte dela
+  const below = (id: string): planner.Plan[] => inside.filter((p) => p.parentId === id).sort((a, b) => a.due.localeCompare(b.due)).flatMap((p) => [p, ...below(p.id)]);
+  const groups = horizon === "year" ? own.filter((p) => !own.some((x) => x.id === p.parentId) && below(p.id).length > 0).sort((a, b) => a.title.localeCompare(b.title, "pt-BR")) : [];
+  const grouped = new Set(groups.flatMap((p) => [p.id, ...below(p.id).map((x) => x.id)]));
   const done = all.filter((p) => p.status === "done").length;
   const failed = all.filter((p) => p.status === "failed").length;
   const firstYear = Number(planner.today().slice(0, 4));
@@ -79,9 +83,15 @@ export default function Plans() {
         </section>
       )}
       {horizon === "month" && <Calendar plans={data.plans.filter((p) => !area || p.area === area)} month={period.start} pick={(day) => { setHorizon("day"); setRef(day); }} />}
+      {groups.map((p) => (
+        <section key={p.id} className={`${s.card} ${c.group}`}>
+          <PlanList plans={[p]} />
+          <div className={c.inside}><PlanList plans={below(p.id)} compact /></div>
+        </section>
+      ))}
       <div className={s.grid}>
-        <section className={s.card}><h2>Metas deste período</h2><PlanList plans={own} /></section>
-        {horizon !== "day" && <section className={s.card}><h2>Passos menores dentro dele</h2><PlanList plans={smaller} empty="Sem passos menores neste período." /></section>}
+        {(!groups.length || own.some((p) => !grouped.has(p.id))) && <section className={s.card}><h2>{groups.length ? "Outras metas" : "Metas deste período"}</h2><PlanList plans={own.filter((p) => !grouped.has(p.id))} /></section>}
+        {horizon !== "day" && (!groups.length || smaller.some((p) => !grouped.has(p.id))) && <section className={s.card}><h2>Passos menores dentro dele</h2><PlanList plans={smaller.filter((p) => !grouped.has(p.id))} empty="Sem passos menores neste período." /></section>}
       </div>
       <FormDialog spec={form} close={() => setForm(null)} />
     </>

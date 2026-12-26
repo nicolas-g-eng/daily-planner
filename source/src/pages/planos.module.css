@@ -5,3 +5,5 @@
 .year::before { content: ""; position: absolute; top: -6px; left: 0; width: 10px; height: 10px; border-radius: 9px; background: var(--primary); }
 .year b { font-family: var(--font-family-monospace); }
 .year button { align-self: flex-start; }
+.group { margin-bottom: var(--spacing-4); }
+.inside { margin-left: 6px; padding-left: 12px; border-left: 2px solid var(--primary); }

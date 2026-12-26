@@ -15,7 +15,7 @@ export const extraFields: Field[] = [
   { name: "unit", label: "Unidade (livros, km, reais...)", optional: true },
 ];
 
-export const PlanList = ({ plans, empty }: { plans: planner.Plan[]; empty?: string }) => {
+export const PlanList = ({ plans, empty, compact }: { plans: planner.Plan[]; empty?: string; compact?: boolean }) => {
   const { data, save } = usePlanner();
   const [form, setForm] = useState<FormSpec>(null);
   const [log, setLog] = useState<string | null>(null);
@@ -34,23 +34,23 @@ export const PlanList = ({ plans, empty }: { plans: planner.Plan[]; empty?: stri
         const parent = data?.plans.find((x) => x.id === plan.parentId);
         const state = plan.status === "done" ? "Cumprido" : plan.status === "failed" ? "Não cumprido" : late ? "Atrasado" : "Em aberto";
         return (
-          <div key={plan.id} style={{ cursor: "pointer" }} onClick={(e) => { if (!(e.target as HTMLElement).closest("button, a, ul")) setForm({ title: "Editar plano", fields: [{ name: "title", label: "Título" }, areaField, ...extraFields, { name: "notes", label: "Anotações", type: "textarea", optional: true }], initial: plan, onSubmit: (v) => save("plans", { ...v, goal: v.goal ?? 0, done: v.done ?? 0, repeat: v.repeat ?? "" }, plan.id) }); }} className={`${p.item} ${plan.status === "done" ? p.done : plan.status === "failed" ? p.failed : late ? p.late : ""}`}>
+          <div key={plan.id} style={{ cursor: "pointer" }} onClick={(e) => { if (!(e.target as HTMLElement).closest("button, a, ul")) setForm({ title: "Editar plano", fields: [{ name: "title", label: "Título" }, areaField, ...extraFields, { name: "notes", label: "Anotações", type: "textarea", optional: true }], initial: plan, onSubmit: (v) => save("plans", { ...v, goal: v.goal ?? 0, done: v.done ?? 0, repeat: v.repeat ?? "" }, plan.id) }); }} className={`${p.item} ${compact ? p.compact : ""} ${plan.status === "done" ? p.done : plan.status === "failed" ? p.failed : late ? p.late : ""}`}>
             <span className={p.mark} aria-hidden="true">{plan.status === "done" ? <Check size={16} /> : plan.status === "failed" ? <X size={16} /> : <Circle size={14} />}</span>
             <div className={s.grow}>
               <b>{plan.title}</b>
               <div className={s.muted}>
-                <span className={p.state}>{state}</span> · {plan.area} · {planner.br(plan.due)}
+                <span className={p.state}>{state}</span>{compact ? "" : ` · ${plan.area}`} · {planner.br(plan.due)}
                 {plan.time && ` às ${plan.time}`}
-                {plan.priority === "high" && " · ▲ prioridade alta"}
+                {!compact && plan.priority === "high" && " · ▲ prioridade alta"}
                 {plan.repeat && " · repete"}
                 {plan.goal > 0 && ` · ${plan.done} de ${plan.goal} ${plan.unit}`}
-                {plan.reschedules > 0 && ` · remanejado ${plan.reschedules}x`}
+                {!compact && plan.reschedules > 0 && ` · remanejado ${plan.reschedules}x`}
                 {children.length > 0 && ` · ${closed}/${children.length} passos`}
-                {parent && ` · parte de "${parent.title}"`}
+                {!compact && parent && ` · parte de "${parent.title}"`}
               </div>
-              {plan.notes && <div className={s.muted}>{plan.notes}</div>}
-              {plan.goal > 0 && <div className={s.bar}><i style={{ width: `${Math.min(100, (plan.done / plan.goal) * 100)}%` }} /></div>}
-              {children.length > 0 && <div className={s.bar}><i style={{ width: `${(closed / children.length) * 100}%` }} /></div>}
+              {!compact && plan.notes && <div className={s.muted}>{plan.notes}</div>}
+              {!compact && plan.goal > 0 && <div className={s.bar}><i style={{ width: `${Math.min(100, (plan.done / plan.goal) * 100)}%` }} /></div>}
+              {!compact && children.length > 0 && <div className={s.bar}><i style={{ width: `${(closed / children.length) * 100}%` }} /></div>}
               {log === plan.id && (
                 <ul className={p.log}>
                   {data?.planLog.filter((l) => l.planId === plan.id).map((l, i) => <li key={i}>{new Date(l.at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })} · {l.event.replace(/\d{4}-\d{2}-\d{2}/g, (d) => planner.br(d))}</li>)}
@@ -61,15 +61,15 @@ export const PlanList = ({ plans, empty }: { plans: planner.Plan[]; empty?: stri
               {plan.status === "open" ? (
                 <>
                   <button className={`${s.icon} ${s.good}`} title="Cumprido" aria-label="Marcar como cumprido" onClick={() => set(plan, { status: "done" })}><Check size={17} /></button>
-                  <button className={`${s.icon} ${s.bad}`} title="Não cumprido" aria-label="Marcar como não cumprido" onClick={() => set(plan, { status: "failed" })}><X size={17} /></button>
+                  {!compact && <button className={`${s.icon} ${s.bad}`} title="Não cumprido" aria-label="Marcar como não cumprido" onClick={() => set(plan, { status: "failed" })}><X size={17} /></button>}
                 </>
               ) : (
                 <button className={s.icon} title="Reabrir" aria-label="Reabrir" onClick={() => set(plan, { status: "open" })}><RotateCcw size={15} /></button>
               )}
-              <button className={s.icon} title="Remanejar" aria-label="Remanejar" onClick={() => setForm({ title: "Remanejar", fields: [{ name: "due", label: "Nova data", type: "date" }, horizonField], initial: { due: plan.due, horizon: plan.horizon }, onSubmit: (v) => save("plans", { ...v, status: "open" }, plan.id) })}><CalendarClock size={15} /></button>
-              <button className={s.icon} title="Desdobrar em passo" aria-label="Desdobrar em um passo menor" onClick={() => setForm({ title: `Passo de "${plan.title}"`, fields: [{ name: "title", label: "O que fazer" }, horizonField, { name: "due", label: "Até quando", type: "date" }], initial: { horizon: plan.horizon === "decade" ? "year" : plan.horizon === "year" ? "month" : plan.horizon === "month" ? "week" : "day", due: today }, onSubmit: (v) => save("plans", { ...v, parentId: plan.id, area: plan.area, status: "open", progress: 0, notes: "" }) })}><GitBranchPlus size={15} /></button>
-              <button className={s.icon} title="Editar" aria-label="Editar" onClick={() => setForm({ title: "Editar plano", fields: [{ name: "title", label: "Título" }, areaField, ...extraFields, { name: "notes", label: "Anotações", type: "textarea", optional: true }], initial: plan, onSubmit: (v) => save("plans", { ...v, goal: v.goal ?? 0, done: v.done ?? 0, repeat: v.repeat ?? "" }, plan.id) })}><Pencil size={14} /></button>
-              <button className={s.icon} title="Histórico" aria-label="Ver histórico" aria-expanded={log === plan.id} onClick={() => setLog(log === plan.id ? null : plan.id)}><History size={15} /></button>
+              {!compact && <button className={s.icon} title="Remanejar" aria-label="Remanejar" onClick={() => setForm({ title: "Remanejar", fields: [{ name: "due", label: "Nova data", type: "date" }, horizonField], initial: { due: plan.due, horizon: plan.horizon }, onSubmit: (v) => save("plans", { ...v, status: "open" }, plan.id) })}><CalendarClock size={15} /></button>}
+              {!compact && <button className={s.icon} title="Desdobrar em passo" aria-label="Desdobrar em um passo menor" onClick={() => setForm({ title: `Passo de "${plan.title}"`, fields: [{ name: "title", label: "O que fazer" }, horizonField, { name: "due", label: "Até quando", type: "date" }], initial: { horizon: plan.horizon === "decade" ? "year" : plan.horizon === "year" ? "month" : plan.horizon === "month" ? "week" : "day", due: today }, onSubmit: (v) => save("plans", { ...v, parentId: plan.id, area: plan.area, status: "open", progress: 0, notes: "" }) })}><GitBranchPlus size={15} /></button>}
+              {!compact && <button className={s.icon} title="Editar" aria-label="Editar" onClick={() => setForm({ title: "Editar plano", fields: [{ name: "title", label: "Título" }, areaField, ...extraFields, { name: "notes", label: "Anotações", type: "textarea", optional: true }], initial: plan, onSubmit: (v) => save("plans", { ...v, goal: v.goal ?? 0, done: v.done ?? 0, repeat: v.repeat ?? "" }, plan.id) })}><Pencil size={14} /></button>}
+              {!compact && <button className={s.icon} title="Histórico" aria-label="Ver histórico" aria-expanded={log === plan.id} onClick={() => setLog(log === plan.id ? null : plan.id)}><History size={15} /></button>}
             </div>
           </div>
         );
