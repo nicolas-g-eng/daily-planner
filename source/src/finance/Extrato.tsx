@@ -13,6 +13,7 @@ import { guess } from "../lib/reconcile";
 import { type Api, run, catName, catOptions } from "../lib/forms";
 import s from "../components/Shell.module.css";
 import c from "./finance.module.css";
+import x from "./Extrato.module.css";
 
 export default function Extrato({ api }: { api: Api }) {
   const { data, save } = api;
@@ -24,10 +25,22 @@ export default function Extrato({ api }: { api: Api }) {
   const [limit, setLimit] = useState(80);
   const [busy, setBusy] = useState(false);
   const [entry, setEntry] = useState<Entry>(null);
+  const [type, setType] = useState<"" | "out" | "in" | "transfer">("");
+  const [category, setCategory] = useState("");
+  const [sort, setSort] = useState<"date" | "value">("date");
 
-  const rows = data.records.filter((r) => (!month || r.date.startsWith(month)) && (!account || r.accountId === account) && (!only || planner.unsorted(data, r)) && (!search || `${r.note} ${r.payee} ${catName(data, r.categoryId)} ${r.labels.join(" ")} ${r.amount.toFixed(2).replace(".", ",")}`.toLowerCase().includes(search.toLowerCase())));
-  const shown = rows.slice(0, limit);
-  const days = [...new Set(shown.map((r) => r.date))];
+  const found = data.records.filter((r) => (!month || r.date.startsWith(month)) && (!account || r.accountId === account) && (!only || planner.unsorted(data, r)) && (!search || `${r.note} ${r.payee} ${catName(data, r.categoryId)} ${r.labels.join(" ")} ${r.amount.toFixed(2).replace(".", ",")}`.toLowerCase().includes(search.toLowerCase())) && (!type || (type === "transfer" ? !!r.transferId : !r.transferId && (type === "out" ? r.amount < 0 : r.amount > 0))));
+  const rows = found.filter((r) => !category || (r.categoryId ?? "-") === category);
+  const real = rows.filter((r) => !r.voided && !r.transferId && !r.neutral);
+  const got = real.filter((r) => r.amount > 0).reduce((t, r) => t + planner.inBRL(data, r), 0);
+  const spent = -real.filter((r) => r.amount < 0).reduce((t, r) => t + planner.inBRL(data, r), 0);
+  // gráfico por categoria do que o filtro mostra; tocar numa barra filtra por ela
+  const bars = new Map<string, number>();
+  for (const r of found) if (!r.voided && !r.transferId && !r.neutral && (type === "in" ? r.amount > 0 : r.amount < 0)) bars.set(r.categoryId ?? "-", (bars.get(r.categoryId ?? "-") ?? 0) + Math.abs(planner.inBRL(data, r)));
+  const top = [...bars].sort((a, b) => b[1] - a[1]).slice(0, 7);
+  const ordered = sort === "value" ? [...rows].sort((a, b) => Math.abs(planner.inBRL(data, b)) - Math.abs(planner.inBRL(data, a))) : rows;
+  const shown = ordered.slice(0, limit);
+  const days = sort === "value" ? ["todos"] : [...new Set(shown.map((r) => r.date))];
   const accName = (id: string) => data.accounts.find((a) => a.id === id)?.name ?? "";
 
   /** lê o comprovante; se o lançamento já existe, só anexa */
@@ -69,18 +82,31 @@ export default function Extrato({ api }: { api: Api }) {
         <button className={`${c.chip} ${!month ? c.chipOn : ""}`} onClick={() => setMonth("")}>Todos os meses</button>
         <button className={`${c.chip} ${only ? c.chipOn : ""}`} aria-pressed={only} onClick={() => setOnly(!only)}>Sem categoria</button>
       </div>
+      <div className={s.tools} style={{ marginTop: "var(--spacing-2)" }}>
+        {([["", "Tudo"], ["out", "Saídas"], ["in", "Entradas"], ["transfer", "Transferências"]] as const).map(([v, l]) => <button key={v} aria-pressed={type === v} className={`${c.chip} ${type === v ? c.chipOn : ""}`} onClick={() => { setType(v); setCategory(""); }}>{l}</button>)}
+        <select className={s.field} value={sort} onChange={(e) => setSort(e.target.value as "date" | "value")} aria-label="Ordem"><option value="date">Mais recentes</option><option value="value">Maiores valores</option></select>
+      </div>
+      <div className={x.sum}>
+        <div><span>Entrou</span><b className={s.good}>{planner.money(got)}</b></div>
+        <div><span>Saiu</span><b>{planner.money(spent)}</b></div>
+        <div><span>Saldo</span><b className={got - spent < 0 ? s.bad : ""}>{planner.money(got - spent)}</b></div>
+        <div><span>Itens</span><b>{rows.length}</b></div>
+      </div>
+      {top.length > 0 && <div className={x.bars} role="group" aria-label="Por categoria">
+        {top.map(([id, v]) => <button type="button" key={id} aria-pressed={category === id} className={category === id ? x.on : ""} onClick={() => setCategory(category === id ? "" : id)}><span>{catName(data, id === "-" ? null : id)}</span><i><em style={{ width: `${(v / top[0][1]) * 100}%` }} /></i><b>{planner.money(v)}</b></button>)}
+      </div>}
       {days.map((day) => {
-        const list = shown.filter((r) => r.date === day);
+        const list = sort === "value" ? shown : shown.filter((r) => r.date === day);
         const sum = list.filter((r) => !r.voided && !r.transferId && !r.neutral).reduce((t, r) => t + planner.inBRL(data, r), 0);
         return (
           <div key={day}>
-            <h3 className={c.day}><span>{planner.range("day", day).label}</span><span>{sum > 0 ? "+" : ""}{planner.money(sum)}</span></h3>
+            <h3 className={c.day}><span>{sort === "value" ? "Do maior para o menor" : planner.range("day", day).label}</span><span>{sum > 0 ? "+" : ""}{planner.money(sum)}</span></h3>
             {list.map((r) => (
               <div key={r.id} className={c.tx} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) setEntry({ record: r }); }} onClick={(e) => { if (!(e.target as HTMLElement).closest("button, select, a, label, input, dialog")) setEntry({ record: r }); }}>
                 <CatDot data={data} category={r.categoryId} name={r.payee || r.note} transfer={!!r.transferId} />
                 <div className={`${c.body} ${r.voided ? c.off : ""}`}>
                   {r.payee || r.note || (r.transferId ? "Transferência" : catName(data, r.categoryId))}
-                  <div className={s.muted}>{[r.transferId ? "Transferência" : r.neutral ? "Não conta como gasto nem ganho" : r.payee || r.note ? catName(data, r.categoryId) : null, accName(r.accountId), r.payee && r.note, ...r.labels.map((l) => `#${l}`), r.voided ? "Anulado" : null].filter(Boolean).join(" · ")}</div>
+                  <div className={s.muted}>{[r.transferId ? "Transferência" : r.neutral ? "Não conta como gasto nem ganho" : r.payee || r.note ? catName(data, r.categoryId) : null, accName(r.accountId), sort === "value" && planner.br(r.date.slice(0, 10)), r.payee && r.note, ...r.labels.map((l) => `#${l}`), r.voided ? "Anulado" : null].filter(Boolean).join(" · ")}</div>
                 </div>
                 <span className={`${c.value} ${r.amount > 0 ? s.good : ""} ${r.voided ? c.off : ""}`}>{r.amount > 0 ? "+" : ""}{planner.money(r.amount, planner.currencyOf(data, r.accountId))}</span>
                 {(r.attachments.length > 0 || (!r.transferId && !r.voided && planner.unsorted(data, r))) && (

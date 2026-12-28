@@ -6,6 +6,7 @@ import { Skeleton } from "../components/Skeleton";
 import { type Api } from "../lib/forms";
 import { scope, personName, type Owner } from "../helpers/people";
 import Casal from "../finance/Casal";
+import { Who3 } from "../components/Couple";
 import s from "../components/Shell.module.css";
 import c from "../finance/finance.module.css";
 import Resumo from "../finance/Resumo";
@@ -17,7 +18,7 @@ import Relatorios from "../finance/Relatorios";
 import Importar from "../finance/Importar";
 import Mais from "../finance/Mais";
 
-const tabs = { resumo: ["Resumo", Resumo], pagar: ["A pagar", Pagar], extrato: ["Lançamentos", Extrato], envelopes: ["Envelopes", Envelopes], comprar: ["Simulador", Simulador], relatorios: ["Relatórios", Relatorios], importar: ["Importar extrato", Importar], mais: ["Contas e mais", Mais] } as const;
+const tabs = { resumo: ["Resumo", Resumo], pagar: ["Pagar e receber", Pagar], extrato: ["Lançamentos", Extrato], envelopes: ["Envelopes", Envelopes], comprar: ["Simulador", Simulador], relatorios: ["Relatórios", Relatorios], importar: ["Importar extrato", Importar], mais: ["Contas e mais", Mais] } as const;
 
 export default function Finance() {
   const { data, error, act, save } = usePlanner();
@@ -37,10 +38,10 @@ export default function Finance() {
     <>
       <title>Finanças | NK</title>
       <header className={s.head}>
-        <h1 className={s.title}>Finanças</h1>
+        <h1 className={s.title}>Nosso dinheiro</h1>
         <button className={`${s.btn} ${s.main_btn}`} onClick={() => setEntry({})} disabled={!data.accounts.length}>Novo lançamento</button>
       </header>
-      <div className={c.who} role="group" aria-label="De quem são os números">{(["ab", "a", "b"] as Owner[]).map((o) => <button key={o} aria-pressed={who === o} className={who === o ? c.on : ""} onClick={() => pick(o)}>{personName(data, o)}</button>)}</div>
+      <Who3 label="De quem são os números" value={who} onChange={pick} />
       <nav className={c.tabs} aria-label="Seções de finanças">
         {Object.entries(tabs).map(([id, [label]]) => <Link key={id} to={`/financas?aba=${id}`} aria-current={current === id ? "page" : undefined} ref={(el) => { if (el && current === id) el.scrollIntoView({ block: "nearest", inline: "nearest" }); }}>{label}</Link>)}
       </nav>

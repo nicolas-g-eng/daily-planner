@@ -94,3 +94,4 @@
 .who { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; max-width: 30rem; margin-bottom: var(--spacing-3); padding: 4px; border-radius: var(--radius-md); background: var(--secondary); }
 .who button { padding: 0.6rem 0.25rem; border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted-foreground); font: 600 0.85rem var(--font-family-base); cursor: pointer; }
 .who button.on { background: var(--primary); color: var(--primary-foreground); }
+.search { flex: 1 1 100%; }

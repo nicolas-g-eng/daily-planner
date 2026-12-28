@@ -7,17 +7,17 @@ import { planner } from "../helpers/planner";
 import { usePlanner } from "../helpers/usePlanner";
 import { RecordSheet, type Entry } from "./RecordSheet";
 import { FormDialog, type FormSpec } from "./FormDialog";
-import { plannedForm, type Api } from "../lib/forms";
-import { ArrowDownCircle, ArrowUpCircle, ArrowLeftRight, CalendarClock, ListTodo } from "lucide-react";
+import { plannedForm, planForm, type Api } from "../lib/forms";
+import { ArrowDownCircle, ArrowUpCircle, ArrowLeftRight, CalendarClock, ListTodo, Landmark } from "lucide-react";
 import p from "./Palette.module.css";
-import { useMe, scope, ownerOptions } from "../helpers/people";
+import { useMe, scope } from "../helpers/people";
 
 const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const screens: [string, string][] = [["Hoje", "/"], ["Planos e metas", "/planos"], ["Hábitos e revisão", "/habitos"], ["Resumo das finanças", "/financas"], ["Contas a pagar", "/financas?aba=pagar"], ["Lançamentos", "/financas?aba=extrato"], ["Envelopes", "/financas?aba=envelopes"], ["Simulador: posso comprar?", "/financas?aba=comprar"], ["O que cabe no meu bolso", "/financas?aba=comprar&m=quanto"], ["Relatórios", "/financas?aba=relatorios"], ["Importar extrato", "/financas?aba=importar"], ["Contas, metas e listas", "/financas?aba=mais"], ["Ajustes", "/ajustes"]];
+const screens: [string, string][] = [["Hoje", "/"], ["Planos", "/planos"], ["Metas e compras", "/metas"], ["Hábitos e revisão", "/habitos"], ["Resumo das finanças", "/financas"], ["Contas a pagar", "/financas?aba=pagar"], ["Lançamentos", "/financas?aba=extrato"], ["Envelopes", "/financas?aba=envelopes"], ["Simulador: posso comprar?", "/financas?aba=comprar"], ["O que cabe no meu bolso", "/financas?aba=comprar&m=quanto"], ["Relatórios", "/financas?aba=relatorios"], ["Importar extrato", "/financas?aba=importar"], ["Contas, metas e listas", "/financas?aba=mais"], ["Ajustes", "/ajustes"]];
 type Action = { label: string; hint: string; run: () => void | Promise<unknown> };
 
-type Start = "out" | "in" | "transfer" | "bill" | "task";
-const choices: [Start, string, string, typeof ListTodo][] = [["out", "Gastei", "uma despesa", ArrowUpCircle], ["in", "Recebi", "dinheiro que entrou", ArrowDownCircle], ["transfer", "Transferi", "entre minhas contas", ArrowLeftRight], ["bill", "Conta a pagar", "fixa ou parcela", CalendarClock], ["task", "Tarefa ou meta", "um plano", ListTodo]];
+type Start = "out" | "in" | "transfer" | "bill" | "task" | "account";
+const choices: [Start, string, string, typeof ListTodo][] = [["out", "Gastei", "uma despesa", ArrowUpCircle], ["in", "Recebi", "dinheiro que entrou", ArrowDownCircle], ["transfer", "Transferi", "entre contas", ArrowLeftRight], ["bill", "Conta que repete", "a pagar ou receber", CalendarClock], ["task", "Plano ou meta", "meu, seu ou nosso", ListTodo], ["account", "Conta ou cartão", "banco, carteira", Landmark]];
 
 const Body = ({ close, start }: { close: () => void; start: (k: Start) => void }) => {
   const { data, save } = usePlanner();
@@ -73,9 +73,10 @@ export const Palette = ({ open, close }: { open: boolean; close: () => void }) =
   const start = (k: Start) => {
     close();
     if (!api) return;
-    if (k !== "task" && !api.data.accounts.length) { navigate("/financas?aba=mais"); return; }
+    if (k !== "task" && k !== "account" && !api.data.accounts.length) { navigate("/financas?aba=mais"); return; }
     if (k === "bill") setForm(plannedForm(api));
-    else if (k === "task") setForm({ title: "Nova tarefa ou meta", fields: [{ name: "title", label: "O que fazer" }, { name: "owner", label: "De quem é", type: "select", options: ownerOptions(api.data) }, { name: "horizon", label: "Para quando", type: "select", options: planner.horizons.map((h) => [h.id, h.label]) }, { name: "due", label: "Data limite", type: "date" }, { name: "area", label: "Área", type: "select", options: planner.areas.map((a) => [a, a]) }], initial: { owner: me, horizon: "day", due: planner.today(), area: "Pessoal" }, onSubmit: (v) => save("plans", { ...v, status: "open", progress: 0, notes: "", parentId: null, repeat: "", goal: 0, done: 0 }) });
+    else if (k === "task") setForm(planForm(api, { owner: me }));
+    else if (k === "account") navigate("/financas?aba=mais&novo=conta");
     else setEntry({ kind: k });
   };
   return (

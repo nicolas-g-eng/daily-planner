@@ -5,6 +5,8 @@ import { FormDialog, type FormSpec } from "../components/FormDialog";
 import { type Api, run, plannedForm, payForm, transferForm, frequencies } from "../lib/forms";
 import s from "../components/Shell.module.css";
 import c from "./finance.module.css";
+import Rateios from "./Rateios";
+import { Bars } from "../components/Charts";
 
 const monthShort = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 export const Lead = ({ data, due }: { data: planner.Data; due: planner.Due }) => <span className={c.lead}><CatDot data={data} category={due.plan?.categoryId} name={due.name} card={!!due.card} /></span>;
@@ -27,13 +29,24 @@ export default function Pagar({ api }: { api: Api }) {
   const [form, setForm] = useState<FormSpec>(null);
   const today = planner.today();
   const week = planner.addDays(today, 7);
-  const dues = planner.dues(data, planner.addDays(today, 45));
+  const [kind, setKind] = useState<"all" | "out" | "in">("all");
+  const [days, setDays] = useState(45);
+  const [query, setQuery] = useState("");
+  const [account, setAccount] = useState("");
+  const fold = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const match = (name: string, amount: number, id: string | null) => (kind === "all" || (kind === "in" ? amount > 0 : amount < 0)) && (!account || id === account) && fold(`${name} ${Math.abs(amount).toFixed(2).replace(".", ",")}`).includes(fold(query));
+  const every = planner.dues(data, planner.addDays(today, 185));
+  const dues = every.filter((d) => d.date <= planner.addDays(today, days) && match(d.name, d.amount, d.plan?.accountId ?? d.card?.id ?? null));
+  const toPay = -dues.reduce((t, d) => t + Math.min(0, d.brl), 0);
+  const toGet = dues.reduce((t, d) => t + Math.max(0, d.brl), 0);
+  const ahead = Array.from({ length: 6 }, (_, i) => planner.range("month", planner.addMonths(today.slice(0, 8) + "01", i)));
+  const inMonth = (m: { start: string; end: string }, sign: number) => every.filter((d) => d.date >= m.start && d.date <= m.end && Math.sign(d.brl) === sign && match(d.name, d.amount, d.plan?.accountId ?? d.card?.id ?? null)).reduce((t, d) => t + Math.abs(d.brl), 0);
   const groups: [string, planner.Due[]][] = [
     ["Atrasadas", dues.filter((d) => d.date < today)],
     ["Nos próximos 7 dias", dues.filter((d) => d.date >= today && d.date <= week)],
-    ["Depois, até 45 dias", dues.filter((d) => d.date > week)],
+    ["Depois", dues.filter((d) => d.date > week)],
   ];
-  const active = data.planned.filter((p) => p.active);
+  const active = data.planned.filter((p) => p.active && match(p.name, p.amount, p.accountId));
   const sum = (list: planner.Planned[]) => list.reduce((t, p) => t + planner.perMonth(p) * planner.rateOf(data, planner.currencyOf(data, p.accountId)), 0);
   const describe = (p: planner.Planned) => {
     const freq = frequencies.find((f) => f[0] === p.frequency)?.[1].toLowerCase() ?? "";
@@ -48,6 +61,22 @@ export default function Pagar({ api }: { api: Api }) {
         <button className={`${s.btn} ${s.main_btn}`} onClick={() => setForm(plannedForm(api))}>Nova conta ou parcela</button>
         <button className={s.btn} onClick={() => setForm(plannedForm(api, undefined, true))}>Novo recebimento</button>
       </div>
+      <div className={s.tools} style={{ marginBottom: "var(--spacing-3)" }}>
+        <input className={`${s.field} ${c.search}`} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por nome ou valor" aria-label="Buscar contas" />
+        {([["all", "Tudo"], ["out", "A pagar"], ["in", "A receber"]] as const).map(([v, l]) => <button key={v} aria-pressed={kind === v} className={`${c.chip} ${kind === v ? c.chipOn : ""}`} onClick={() => setKind(v)}>{l}</button>)}
+        <select className={s.field} value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Período"><option value={15}>15 dias</option><option value={45}>45 dias</option><option value={90}>3 meses</option><option value={185}>6 meses</option></select>
+        <select className={s.field} value={account} onChange={(e) => setAccount(e.target.value)} aria-label="Conta"><option value="">Todas as contas</option>{data.accounts.filter((a) => !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
+      </div>
+      <div className={s.stats}>
+        <div><span className={s.eyebrow}>A pagar no período</span><b className={s.big}>{planner.money(toPay)}</b></div>
+        <div><span className={s.eyebrow}>A receber no período</span><b className={`${s.big} ${s.good}`}>{planner.money(toGet)}</b></div>
+        <div><span className={s.eyebrow}>Resultado</span><b className={`${s.big} ${toGet - toPay < 0 ? s.bad : ""}`}>{planner.money(toGet - toPay)}</b></div>
+      </div>
+      <section className={s.card} style={{ marginBottom: "var(--spacing-4)" }}>
+        <h2>Próximos 6 meses</h2>
+        <Bars labels={ahead.map((m) => monthShort[Number(m.start.slice(5, 7)) - 1])} series={[{ name: "A receber", values: ahead.map((m) => inMonth(m, 1)) }, { name: "A pagar", values: ahead.map((m) => inMonth(m, -1)) }]} />
+      </section>
+      <div className={s.grid}><Rateios api={api} /></div>
       <div className={s.grid}>
         <section className={s.card}>
           <h2>Vencimentos</h2>

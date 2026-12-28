@@ -1,5 +1,6 @@
 /* Os dois lado a lado: quanto entrou, quanto saiu, no que cada um gastou e como vão as metas. */
 import React, { useState } from "react";
+import { Link } from "react-router";
 import { planner } from "../helpers/planner";
 import { scope, personName, type Person, type Owner } from "../helpers/people";
 import { Bars, Meter } from "../components/Charts";
@@ -43,7 +44,7 @@ export default function Casal({ data }: { data: planner.Data }) {
   return (
     <div className={k.wrap}>
       <section className={s.card}>
-        <h2>Este mês, os dois</h2>
+        <h2>Este mês, lado a lado</h2>
         <div className={k.totals}>
           <div><span>Entrou</span><b className={s.good}>{planner.money(got)}</b></div>
           <div><span>Saiu</span><b>{planner.money(spent)}</b></div>
@@ -79,9 +80,9 @@ export default function Casal({ data }: { data: planner.Data }) {
         ))}
       </section>
       <section className={s.card}>
-        <h2>Metas de dinheiro</h2>
+        <h2>Metas e compras<Link to="/metas">abrir</Link></h2>
         {(["ab", "a", "b"] as Owner[]).map((o) => {
-          const goals = data.moneyGoals.filter((g) => !g.closed && g.kind === "goal" && g.target > 0 && (g.owner || "a") === o);
+          const goals = data.moneyGoals.filter((g) => !g.closed && (g.kind === "goal" || g.kind === "buy") && g.target > 0 && (g.owner || "a") === o);
           return (
             <div key={o} className={k.goals}>
               <b>{personName(data, o)}</b>

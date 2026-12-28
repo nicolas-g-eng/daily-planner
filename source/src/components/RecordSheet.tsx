@@ -41,6 +41,7 @@ const Body = ({ api, entry, close }: { api: Api; entry: NonNullable<Entry>; clos
   const [files, setFiles] = useState<planner.Attachment[]>(rec?.attachments ?? preset.attachments ?? []);
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [monthly, setMonthly] = useState(false);
 
   // as categorias que você mais usa neste tipo aparecem primeiro
   const uses = new Map<string, number>();
@@ -49,9 +50,35 @@ const Body = ({ api, entry, close }: { api: Api; entry: NonNullable<Entry>; clos
   const top = [...uses].sort((a, b) => b[1] - a[1]).map(([id]) => id).filter((id) => known.has(id) && !/sem identifica|unknown|desconhecid/i.test(catName(data, id))).slice(0, 7);
   if (category && !top.includes(category) && known.has(category)) top.unshift(category);
 
-  const submit = async (e: React.FormEvent) => {
+  // o que se repete vira um toque: os lançamentos mais comuns de quem está usando
+  const mineIds = new Set(own.map((a) => a.id));
+  const history = data.records.filter((x) => !x.voided && !x.transferId && !x.neutral && mineIds.has(x.accountId ?? "") && (x.payee || x.note) && (kind === "in" ? x.amount > 0 : x.amount < 0));
+  const label = (x: planner.Rec) => (x.payee || x.note).trim();
+  const groups = new Map<string, { rec: planner.Rec; n: number }>();
+  for (const x of history.slice(0, 300)) {
+    if (/sem identifica|categoria a definir|unknown|não confirmado|nao confirmado/i.test(label(x))) continue;
+    const g = groups.get(label(x).toLowerCase());
+    if (g) g.n++; else groups.set(label(x).toLowerCase(), { rec: x, n: 1 });
+  }
+  const again = [...groups.values()].sort((a, b) => b.n - a.n).slice(0, 6).map((g) => g.rec);
+  const fill = (x: planner.Rec, value: boolean) => {
+    if (value) setAmount(Math.abs(x.amount).toFixed(2).replace(".", ","));
+    setPayee(label(x));
+    if (x.categoryId) setCategory(x.categoryId);
+    if (x.accountId) setAccount(x.accountId);
+  };
+  const typedPayee = (v: string) => {
+    setPayee(v);
+    const hit = history.find((x) => label(x).toLowerCase() === v.trim().toLowerCase());
+    if (hit && !category && hit.categoryId) setCategory(hit.categoryId);
+  };
+  // "12+8,50" soma sozinho
+  const total = () => amount.split("+").reduce((t, x) => t + planner.num(x.trim() || "0"), 0);
+  const clear = () => { setAmount(""); setPayee(""); setNote(""); setCategory(""); setLabels(""); setFiles([]); setNeutral(false); setMonthly(false); };
+
+  const submit = async (e: React.FormEvent, more = false) => {
     e.preventDefault();
-    const n = planner.num(amount || "0");
+    const n = total();
     if (!(n > 0)) { toast.error("Digite um valor maior que zero."); return; }
     setBusy(true);
     try {
@@ -64,10 +91,14 @@ const Body = ({ api, entry, close }: { api: Api; entry: NonNullable<Entry>; clos
         if (twin && !confirm(`Já existe um lançamento de ${planner.money(value)} nessa data${twin.payee || twin.note ? ` (${twin.payee || twin.note})` : ""}. Lançar de novo?`)) return;
         // hora do banco é mantida quando a data não muda
         const keep = rec && rec.date.slice(0, 10) === date ? rec.date : date;
-        await save("records", { accountId: account, categoryId: category || null, amount: value, date: keep, payee, note: category && category !== rec?.categoryId ? note.replace(/\s*\(?(sem identifica\S+|categoria a definir)\)?\.?/gi, "").trim() : note, neutral, attachments: files, labels: labels.split(",").map((x) => x.trim()).filter(Boolean), voided: rec?.voided ?? false }, rec?.id);
+        const id = rec?.id ?? crypto.randomUUID();
+        await save("records", { accountId: account, categoryId: category || null, amount: value, date: keep, payee, note: category && category !== rec?.categoryId ? note.replace(/\s*\(?(sem identifica\S+|categoria a definir)\)?\.?/gi, "").trim() : note, neutral, attachments: files, labels: labels.split(",").map((x) => x.trim()).filter(Boolean), voided: rec?.voided ?? false }, id);
+        if (!rec && monthly) await save("planned", { name: payee || catName(data, category || null), amount: value, accountId: account, categoryId: category || null, nextDate: planner.addMonths(date, 1), frequency: "month", remaining: null, active: true, check: false, note: "" });
+        if (!rec) toast.success(`${kind === "out" ? "Gasto" : "Entrada"} de ${planner.money(n)} salvo.`, { action: { label: "Desfazer", onClick: () => run(save("records", { voided: true }, id)) } });
+        else toast.success("Alteração salva.");
       }
-      toast.success(rec ? "Alteração salva." : "Lançado.");
-      close();
+      if (kind === "transfer") toast.success("Transferência salva.");
+      if (more) clear(); else close();
     } catch { /* o hook mostra o erro */ } finally { setBusy(false); }
   };
 
@@ -87,15 +118,23 @@ const Body = ({ api, entry, close }: { api: Api; entry: NonNullable<Entry>; clos
   }
 
   return (
-    <form onSubmit={submit} className={r.form}>
+    <form onSubmit={(e) => void submit(e)} className={r.form}>
       <h2 className={r.title}>{rec ? "Editar lançamento" : "Novo lançamento"}</h2>
       <div className={r.kinds} role="group" aria-label="Tipo">
         {([["out", "Gastei"], ["in", "Recebi"], ["transfer", "Transferi"]] as [Kind, string][]).filter(([k]) => !rec || k !== "transfer").map(([k, l]) => <button type="button" key={k} aria-pressed={kind === k} className={kind === k ? r.on : ""} onClick={() => setKind(k)}>{l}</button>)}
       </div>
       <label className={`${r.amount} ${kind === "in" ? r.in : ""}`}>
         <span aria-hidden="true">{kind === "out" ? "−" : kind === "in" ? "+" : ""}{planner.currencyOf(data, account) === "BRL" ? "R$" : planner.currencyOf(data, account)}</span>
-        <input autoFocus={!rec} inputMode="decimal" placeholder="0,00" aria-label="Valor" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <input autoFocus={!rec} key="valor" inputMode="decimal" placeholder="0,00" aria-label="Valor" value={amount} onChange={(e) => setAmount(e.target.value)} />
       </label>
+
+      {!rec && kind !== "transfer" && again.length > 0 && (
+        <div className={r.group}>
+          <span>Repetir um de sempre</span>
+          <div className={r.again}>{again.map((x) => <button type="button" key={x.id} onClick={() => fill(x, true)}><b>{label(x)}</b><small>{planner.money(Math.abs(x.amount))}</small></button>)}</div>
+        </div>
+      )}
+      {kind !== "transfer" && <label className={r.group}><span>{kind === "out" ? "Onde ou com quem" : "De quem"}</span><input className={s.field} list="quem" value={payee} onChange={(e) => typedPayee(e.target.value)} placeholder="opcional, completa a categoria sozinho" /><datalist id="quem">{[...groups.values()].slice(0, 40).map((g) => <option key={g.rec.id} value={label(g.rec)} />)}</datalist></label>}
 
       {kind !== "transfer" && (
         <div className={r.group}>
@@ -119,7 +158,7 @@ const Body = ({ api, entry, close }: { api: Api; entry: NonNullable<Entry>; clos
         </div>
       </div>
 
-      {kind !== "transfer" && <label className={r.group}><span>{kind === "out" ? "Para quem, onde" : "De quem"}</span><input className={s.field} value={payee} onChange={(e) => setPayee(e.target.value)} placeholder="opcional" /></label>}
+      {!rec && kind !== "transfer" && <label className={r.check}><input type="checkbox" checked={monthly} onChange={(e) => setMonthly(e.target.checked)} />Repete todo mês (entra em "A pagar")</label>}
       <label className={r.group}><span>Observação</span><input className={s.field} value={note} onChange={(e) => setNote(e.target.value)} placeholder="opcional" /></label>
 
       {kind !== "transfer" && (
@@ -133,7 +172,8 @@ const Body = ({ api, entry, close }: { api: Api; entry: NonNullable<Entry>; clos
 
       <div className={r.foot}>
         {rec && <button type="button" className={s.btn} onClick={() => { run(save("records", { voided: !rec.voided }, rec.id)); toast.success(rec.voided ? "Restaurado." : "Anulado. Dá para restaurar no extrato."); close(); }}>{rec.voided ? "Restaurar" : "Anular"}</button>}
-        {rec && <button type="button" className={s.btn} onClick={() => { if (!(planner.num(amount) > 0)) return; save("records", { accountId: account, categoryId: category || null, amount: kind === "out" ? -planner.num(amount) : planner.num(amount), date: today, payee, note, neutral, attachments: [], labels: rec.labels, voided: false }).then(() => { toast.success("Repetido com a data de hoje."); close(); }).catch(() => {}); }}>Repetir hoje</button>}
+        {rec && <button type="button" className={s.btn} onClick={() => { if (!(total() > 0)) return; save("records", { accountId: account, categoryId: category || null, amount: kind === "out" ? -total() : total(), date: today, payee, note, neutral, attachments: [], labels: rec.labels, voided: false }).then(() => { toast.success("Repetido com a data de hoje."); close(); }).catch(() => {}); }}>Repetir hoje</button>}
+        {!rec && <button type="button" className={s.btn} disabled={busy} onClick={(e) => void submit(e, true)}>Salvar e outro</button>}
         <button className={`${s.btn} ${s.main_btn} ${r.save}`} disabled={busy}>{busy ? "Salvando..." : "Salvar"}</button>
       </div>
     </form>

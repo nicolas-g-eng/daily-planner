@@ -27,3 +27,7 @@
 .foot { position: sticky; bottom: calc(-1 * var(--spacing-4)); display: flex; flex-wrap: wrap; gap: 8px; margin: 0 calc(-1 * var(--spacing-4)) calc(-1 * var(--spacing-4)); padding: var(--spacing-3) var(--spacing-4) calc(var(--spacing-4) + env(safe-area-inset-bottom)); background: var(--popup); border-top: 1px solid var(--border); }
 .foot button { justify-content: center; min-height: 2.6rem; }
 .foot .save { flex: 1; }
+.again { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.again button { flex: none; max-width: 11rem; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--secondary); color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
+.again b { font-size: 0.8rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.again small { color: var(--muted-foreground); font-size: 0.72rem; }

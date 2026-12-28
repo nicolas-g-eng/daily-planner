@@ -17,6 +17,7 @@
 
 :root {
   color-scheme: light;
+  --person-a: #0a7d48; --person-b: #6247c9;
   --background: #eef1ef; --foreground: #101512;
   --surface: #ffffff; --surface-foreground: #17181b;
   --sidebar: #ffffff; --sidebar-foreground: #56615b;
@@ -31,14 +32,14 @@
   --warning: #8a5f00; --warning-foreground: #ffffff;
   --info: #1769aa; --info-foreground: #ffffff; --info-hover: #135a92; --info-active: #104d7d;
   --border: #dde3df;
-  --chart-color-1: #0a7d48; --chart-color-2: #2a6fc4;
+  --chart-color-1: #0a7d48; --chart-color-2: #6247c9;
   --cat-1: #2a78d6; --cat-2: #eb6834; --cat-3: #1baf7a; --cat-4: #b87700; --cat-5: #e87ba4; --cat-6: #4a3aa7;
   --shadow-lg: 0 16px 40px rgb(20 20 30 / 0.18);
   --font-family-base: 'Geist Variable', system-ui, sans-serif;
   --font-family-display: 'Geist Variable', system-ui, sans-serif;
   --font-family-monospace: 'Geist Variable', system-ui, sans-serif;
   --font-family-cursive: cursive;
-  --radius-sm: 4px; --radius: 6px; --radius-md: 6px; --radius-lg: 8px; --radius-full: 999px;
+  --radius-sm: 8px; --radius: 12px; --radius-md: 14px; --radius-lg: 20px; --radius-full: 999px;
   --animation-duration-fast: 120ms; --animation-duration-normal: 200ms; --animation-duration-slow: 400ms;
   --shadow: none; --shadow-md: none;
   --shadow-focus: 0 0 0 3px rgb(31 193 111 / 0.45);
@@ -46,28 +47,29 @@
 
 .dark {
   color-scheme: dark;
-  --background: #050706; --foreground: #edf2ee;
-  --surface: #111513; --surface-foreground: #edf2ee;
-  --sidebar: #0a0d0b; --sidebar-foreground: #8e9b93;
-  --card: #111513; --card-foreground: #edf2ee;
-  --popup: #171c19; --popup-foreground: #edf2ee;
+  --person-a: #35d083; --person-b: #a996ff;
+  --background: #060a08; --foreground: #edf2ee;
+  --surface: #101714; --surface-foreground: #edf2ee;
+  --sidebar: #0b110e; --sidebar-foreground: #8e9b93;
+  --card: #101714; --card-foreground: #edf2ee;
+  --popup: #141d19; --popup-foreground: #edf2ee;
   --primary: #1fc16f; --primary-foreground: #03140b;
-  --secondary: #1c221f; --secondary-foreground: #edf2ee;
+  --secondary: #19231e; --secondary-foreground: #edf2ee;
   --accent: #1fc16f; --accent-foreground: #03140b;
-  --muted: #1c221f; --muted-foreground: #8e9b93;
+  --muted: #19231e; --muted-foreground: #8e9b93;
   --success: #2fd67f; --success-foreground: #04160f;
   --error: #ff7a66; --error-foreground: #230704;
   --warning: #e8b84a; --warning-foreground: #1b1600;
   --info: #62b4f0; --info-foreground: #06121f; --info-hover: #7cc1f3; --info-active: #92ccf5;
-  --border: #232a26;
-  --chart-color-1: #1fae66; --chart-color-2: #3b87d9;
+  --border: #223029;
+  --chart-color-1: #27b975; --chart-color-2: #8f7cf0;
   --cat-1: #3987e5; --cat-2: #d95926; --cat-3: #199e70; --cat-4: #c98500; --cat-5: #d55181; --cat-6: #9085e9;
   --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.55);
   --font-family-base: 'Geist Variable', system-ui, sans-serif;
   --font-family-display: 'Geist Variable', system-ui, sans-serif;
   --font-family-monospace: 'Geist Variable', system-ui, sans-serif;
   --font-family-cursive: cursive;
-  --radius-sm: 4px; --radius: 6px; --radius-md: 6px; --radius-lg: 8px; --radius-full: 999px;
+  --radius-sm: 8px; --radius: 12px; --radius-md: 14px; --radius-lg: 20px; --radius-full: 999px;
   --animation-duration-fast: 120ms; --animation-duration-normal: 200ms; --animation-duration-slow: 400ms;
   --shadow: none; --shadow-md: none;
   --shadow-focus: 0 0 0 3px rgb(31 193 111 / 0.45);

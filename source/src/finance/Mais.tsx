@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { useSearchParams } from "react-router";
+import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { planner } from "../helpers/planner";
 import { FormDialog, type FormSpec, type Field } from "../components/FormDialog";
@@ -25,21 +26,40 @@ export default function Mais({ api }: { api: Api }) {
   const simple = (title: string, entity: "accounts" | "categories" | "moneyGoals" | "items" | "rates", fields: Field[], initial?: Record<string, unknown>, id?: string, extra: Record<string, unknown> = {}) =>
     setForm({ title, fields, initial, onSubmit: (v) => save(entity, { ...v, ...extra }, id) });
 
-  const newAccount = () => setForm({
-    title: "Nova conta",
-    fields: [{ name: "name", label: "Nome" }, whose, { name: "type", label: "Tipo", type: "select", options: types }, { name: "currency", label: "Moeda", type: "select", options: planner.currencies.map((x) => [x, x]) }, { name: "initial", label: "Saldo inicial", type: "money" }, { name: "rate", label: "Cotação em R$ (vazio = buscar a de hoje)", type: "money", optional: true }],
-    initial: { owner: me, type: "conta", currency: "BRL" },
+  const banks: [string, string, string?][] = [["Itaú", "#c65d12"], ["Nubank", "#7c3aed"], ["Inter", "#ea7a0c"], ["Caixa", "#1d6fd1"], ["Banco do Brasil", "#b08900"], ["Santander", "#c22b2b"], ["Bradesco", "#b3263e"], ["Mercado Pago", "#0b8fd6"], ["Carteira", "#2f7d4f", "dinheiro"]];
+  const accountForm = (): FormSpec => ({
+    title: "Nova conta ou cartão",
+    again: true,
+    fields: [
+      { name: "owner", label: "De quem", type: "select", options: ownerOptions(data) },
+      { name: "type", label: "Tipo", type: "select", options: types },
+      { name: "name", label: "Nome", suggest: banks.map(([label, color, type]) => ({ label, set: { color, ...(type ? { type } : {}) } })) },
+      { name: "initial", label: "Saldo de hoje (no cartão, a fatura com sinal de menos)", type: "money", optional: true },
+      { name: "dueDay", label: "Dia do vencimento da fatura", type: "number", optional: true, quick: [[5, "5"], [10, "10"], [15, "15"], [20, "20"]], show: (v) => v.type === "cartao" },
+      { name: "currency", label: "Moeda", type: "select", more: true, options: planner.currencies.map((x) => [x, x]) },
+      { name: "rate", label: "Cotação em R$ (vazio = buscar a de hoje)", type: "money", more: true, show: (v) => v.currency !== "BRL" },
+      { name: "color", label: "Cor", type: "hidden" },
+    ],
+    initial: { owner: me, type: "conta", currency: "BRL", color: "#1fc16f" },
     onSubmit: async ({ rate, ...v }) => {
-      const currency = String(v.currency);
+      const currency = String(v.currency || "BRL");
       if (currency !== "BRL") {
         let value = Number(rate);
         if (!(value > 0)) value = await fetchRate(currency).catch((e) => { toast.error("Não consegui a cotação. Digite-a no campo."); throw e; });
         await save("rates", { rate: value, date: today }, currency);
       }
-      await save("accounts", { ...v, color: "#1fc16f", archived: false });
+      await save("accounts", { ...v, currency, color: v.color || "#1fc16f", dueDay: v.dueDay ?? undefined, archived: false });
     },
   });
-  const goalFields: Field[] = [whose, { name: "kind", label: "Tipo", type: "select", options: [["goal", "Meta de economia"], ["i_owe", "Eu devo"], ["owed_me", "Me devem"]] }, { name: "name", label: "Nome ou pessoa" }, { name: "target", label: "Valor total", type: "money" }, { name: "current", label: "Já guardado ou pago", type: "money" }, { name: "due", label: "Prazo", type: "date", optional: true }, { name: "note", label: "Observação", optional: true }];
+  const newAccount = () => setForm(accountForm());
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (params.get("novo") !== "conta") return;
+    newAccount();
+    params.delete("novo");
+    setParams(params, { replace: true });
+  }, [params]);
+  const goalFields: Field[] = [whose, { name: "kind", label: "Tipo", type: "select", options: [["goal", "Juntar dinheiro"], ["i_owe", "Eu devo"], ["owed_me", "Me devem"]] }, { name: "target", label: "Valor total", type: "money" }, { name: "name", label: "Nome ou pessoa", suggest: ["Reserva de emergência", "Viagem", "Carro", "Casa", "Presente"].map((label) => ({ label })) }, { name: "current", label: "Já guardado ou pago", type: "money", optional: true }, { name: "due", label: "Prazo", type: "date", optional: true }, { name: "note", label: "Observação", more: true }];
   const itemFields: Field[] = [{ name: "kind", label: "Lista", type: "select", options: [["shop", "Compras"], ["warranty", "Garantias"]] }, { name: "name", label: "O que é" }, { name: "price", label: "Preço", type: "money", optional: true }, { name: "until", label: "Garantia vai até", type: "date", optional: true }, { name: "note", label: "Observação", optional: true }, { name: "attachments", label: "Nota fiscal", type: "files", optional: true }];
   const goals = data.moneyGoals;
   const items = data.items.filter((i) => !i.archived && i.kind !== "wish" && i.kind !== "cenario");

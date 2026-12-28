@@ -1,0 +1,12 @@
+.avatar { display: inline-grid; place-items: center; flex: none; border-radius: 50%; font-weight: 800; line-height: 1; color: var(--background); }
+.a { background: var(--person-a); }
+.b { background: var(--person-b); }
+.duo { display: inline-flex; }
+.duo > * + * { margin-left: -7px; box-shadow: 0 0 0 2px var(--card); }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; max-width: 34rem; margin-bottom: var(--spacing-4); padding: 4px; border: 1px solid var(--border); border-radius: var(--radius-full); background: var(--card); }
+.seg button { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 2.7rem; padding: 0 8px; border: 1px solid transparent; border-radius: var(--radius-full); background: none; color: var(--muted-foreground); font: 600 0.85rem var(--font-family-base); cursor: pointer; }
+.seg span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seg button.on { color: var(--foreground); background: var(--secondary); }
+.on_a { border-color: var(--person-a) !important; }
+.on_b { border-color: var(--person-b) !important; }
+.on_ab { border-color: var(--primary) !important; }

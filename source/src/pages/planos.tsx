@@ -1,8 +1,10 @@
 import React, { useState } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { planner } from "../helpers/planner";
+import { planForm } from "../lib/forms";
+import { Who3 } from "../components/Couple";
 import { usePlanner } from "../helpers/usePlanner";
-import { useMe, ownerOf, ownerOptions, personName, type Owner } from "../helpers/people";
+import { useMe, ownerOf, type Owner } from "../helpers/people";
 import { PlanList, extraFields } from "../components/PlanList";
 import { Calendar } from "../components/Calendar";
 import { Focus } from "../components/Focus";
@@ -13,7 +15,7 @@ import s from "../components/Shell.module.css";
 import c from "./planos.module.css";
 
 export default function Plans() {
-  const { data: full, error, save } = usePlanner();
+  const { data: full, error, save, act } = usePlanner();
   const { me } = useMe();
   const [picked, setWho] = useState<Owner | null>(null);
   const [params] = useSearchParams();
@@ -28,7 +30,6 @@ export default function Plans() {
   const linked = full.plans.find((p) => p.id === params.get("plano"));
   const who: Owner = picked ?? (linked ? ownerOf(linked) : me);
   const data = { ...full, plans: full.plans.filter((p) => ownerOf(p) === who) };
-  const tabs: [Owner, string][] = [[me, "Meus"], [me === "a" ? "b" : "a", `De ${personName(full, me === "a" ? "b" : "a")}`], ["ab", "Do casal"]];
   const period = planner.range(horizon === "focus" ? "month" : horizon, ref);
   const inside = data.plans.filter((p) => p.due >= period.start && p.due <= period.end && (!area || p.area === area) && (!status || p.status === status));
   const own = inside.filter((p) => p.horizon === horizon);
@@ -42,30 +43,16 @@ export default function Plans() {
   const failed = all.filter((p) => p.status === "failed").length;
   const firstYear = Number(planner.today().slice(0, 4));
 
-  const create = (defaults: Record<string, unknown>) => setForm({
-    title: "Novo plano ou meta",
-    fields: [
-      { name: "title", label: "O que você quer alcançar ou fazer" },
-      { name: "owner", label: "De quem é", type: "select", options: ownerOptions(full) },
-      { name: "horizon", label: "Horizonte", type: "select", options: planner.horizons.map((h) => [h.id, h.label]) },
-      { name: "due", label: "Até quando", type: "date" },
-      { name: "area", label: "Área da vida", type: "select", options: planner.areas.map((a) => [a, a]) },
-      { name: "parentId", label: "Faz parte de uma meta maior?", type: "select", optional: true, options: data.plans.filter((p) => p.status === "open").map((p) => [p.id, p.title]) },
-      ...extraFields,
-      { name: "notes", label: "Anotações", type: "textarea", optional: true },
-    ],
-    initial: { owner: who, horizon: horizon === "focus" ? "month" : horizon, due: period.end, area: area || "Pessoal", ...defaults },
-    onSubmit: (v) => save("plans", { ...v, goal: v.goal ?? 0, done: v.done ?? 0, repeat: v.repeat ?? "", status: "open", progress: 0 }),
-  });
+  const create = (defaults: Record<string, unknown>) => setForm(planForm({ data: { ...full, plans: data.plans }, save, act }, { owner: who, ...(horizon === "focus" ? {} : { horizon, due: period.end }), ...(area ? { area } : {}), ...defaults }, extraFields));
 
   return (
     <>
       <title>Planos e metas | NK</title>
       <header className={s.head}>
-        <div><h1 className={s.title}>Planos e metas</h1><span className={s.eyebrow}>Nada se apaga: você cumpre, remaneja ou marca como não cumprido.</span></div>
+        <div><h1 className={s.title}>Nossos planos</h1><span className={s.eyebrow}>Nada se apaga: você cumpre, remaneja ou marca como não cumprido.</span></div>
         <button className={`${s.btn} ${s.main_btn}`} onClick={() => create({})}><Plus size={16} /> Novo plano</button>
       </header>
-      <div className={c.who} role="group" aria-label="De quem são os planos">{tabs.map(([id, label]) => <button key={id} aria-pressed={who === id} className={who === id ? c.on : ""} onClick={() => setWho(id)}>{label}</button>)}</div>
+      <Who3 label="De quem são os planos" order={[me, me === "a" ? "b" : "a", "ab"]} names={{ [me]: "Meus", ab: "Nossos" }} value={who} onChange={setWho} />
       <div className={s.tools}>
         <button aria-pressed={horizon === "focus"} className={`${s.btn} ${horizon === "focus" ? s.on : ""}`} onClick={() => setHorizon("focus")}>Agora</button>
         {planner.horizons.map((h) => <button key={h.id} aria-pressed={horizon === h.id} className={`${s.btn} ${horizon === h.id ? s.on : ""}`} onClick={() => setHorizon(h.id)}>{h.label}</button>)}

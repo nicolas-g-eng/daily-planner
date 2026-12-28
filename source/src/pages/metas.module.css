@@ -1,0 +1,29 @@
+.filter { display: flex; flex-wrap: wrap; gap: var(--spacing-2); margin-bottom: var(--spacing-3); }
+.room { margin-bottom: var(--spacing-4); }
+.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--spacing-3); margin: var(--spacing-3) 0 var(--spacing-2); }
+.nums span { display: block; font-size: 0.74rem; color: var(--muted-foreground); }
+.nums b { font-size: 1.15rem; }
+.search { flex: 1 1 100%; }
+.answer { padding: var(--spacing-3); border: 1px solid var(--primary); border-radius: var(--radius); background: color-mix(in srgb, var(--primary) 8%, transparent); font-size: 0.82rem; }
+.answer dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0; }
+.answer dt { color: var(--muted-foreground); }
+.answer dd { margin: 0; font-weight: 700; text-align: right; }
+.answer p { margin: 8px 0 0; }
+.goal { display: flex; flex-direction: column; gap: var(--spacing-2); border-top: 3px solid var(--primary); }
+.a { border-top-color: var(--person-a); }
+.b { border-top-color: var(--person-b); }
+.ab { border-image: linear-gradient(90deg, var(--person-a) 50%, var(--person-b) 50%) 1; border-image-width: 3px 0 0 0; }
+.top { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.top span:last-child { min-width: 0; display: flex; flex-direction: column; }
+.top b { font-size: 1rem; overflow-wrap: anywhere; }
+.top small { color: var(--muted-foreground); font-size: 0.75rem; }
+.values { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.values b { font-size: 1.5rem; letter-spacing: -0.02em; }
+.values span { color: var(--muted-foreground); font-size: 0.82rem; }
+.facts { list-style: none; margin: 0; padding: 0; font-size: 0.82rem; }
+.facts li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.facts span { color: var(--muted-foreground); }
+.done summary { cursor: pointer; margin-bottom: var(--spacing-3); font-weight: 600; color: var(--muted-foreground); }
+.filter { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+.filter > * { flex-shrink: 0; }
+.filter > .search { flex: 1 0 100%; }

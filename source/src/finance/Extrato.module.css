@@ -1,0 +1,11 @@
+.sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 8px; margin: var(--spacing-3) 0; }
+.sum div { padding: 10px 12px; border-radius: var(--radius); background: var(--secondary); }
+.sum span { display: block; font-size: 0.72rem; color: var(--muted-foreground); }
+.sum b { font-size: 1.1rem; }
+.bars { margin-bottom: var(--spacing-3); }
+.bars button { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 6px 8px; border: 1px solid transparent; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; font-size: 0.8rem; text-align: left; cursor: pointer; }
+.bars span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bars i { height: 0.55rem; border-radius: var(--radius-full); background: var(--secondary); }
+.bars em { display: block; height: 100%; border-radius: inherit; background: var(--chart-color-1); }
+.bars b { white-space: nowrap; }
+.bars button.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, transparent); }

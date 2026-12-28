@@ -1,20 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router";
-import { Sun, Target, Wallet, Repeat, Settings, Cloud, CloudOff, RefreshCw, CloudAlert, Plus } from "lucide-react";
+import { PiggyBank, HeartHandshake, Target, Wallet, Repeat, Settings, Cloud, CloudOff, RefreshCw, CloudAlert, Plus } from "lucide-react";
 import { Toaster } from "sonner";
 import s from "./Shell.module.css";
 import { usePlanner } from "../helpers/usePlanner";
 import { toggleTheme } from "../lib/theme";
 import { Palette } from "./Palette";
 import { Who } from "./Who";
+import { Rings } from "./Couple";
 
-const links = [["/", "Hoje", Sun], ["/planos", "Planos", Target], ["/financas", "Finanças", Wallet], ["/habitos", "Hábitos", Repeat]] as const;
+const links = [["/", "Nós", HeartHandshake], ["/planos", "Planos", Target], ["/financas", "Dinheiro", Wallet], ["/metas", "Metas", PiggyBank], ["/habitos", "Hábitos", Repeat]] as const;
 
-const Logo = () => (
-  <svg viewBox="0 0 48 48" className={s.logo} role="img" aria-label="NK">
-    <path d="M6 36V12L20 36V12M29 12V36M42 12L29 25L42 36" />
-  </svg>
-);
 
 const icons = { off: CloudOff, ok: Cloud, syncing: RefreshCw, pending: RefreshCw, error: CloudAlert };
 
@@ -33,11 +29,11 @@ export const Shell = ({ children }: { children: React.ReactNode }) => {
   return (
     <div className={s.shell}>
       <aside className={s.side}>
-        <div className={s.brand}><Logo /><b>NK</b></div>
+        <div className={s.brand}><Rings /><b>NK</b></div>
         <nav className={s.nav}>
           <button className={s.add} onClick={() => setOpen(true)} aria-label="Adicionar ou buscar"><Plus size={20} /><span>Adicionar</span><kbd><span>Ctrl K</span></kbd></button>
           {links.map(([to, label, Icon]) => (
-            <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => `${s.link} ${isActive ? s.active : ""} `}><Icon size={19} /><span>{label}</span></NavLink>
+            <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => `${s.link} ${isActive ? s.active : ""} ${to === "/habitos" ? s.secondary_link : ""}`}><Icon size={19} /><span>{label}</span></NavLink>
           ))}
           <NavLink to="/ajustes" className={({ isActive }) => `${s.link} ${isActive ? s.active : ""} ${s.secondary_link}`}><Settings size={19} /><span>Ajustes</span></NavLink>
         </nav>
