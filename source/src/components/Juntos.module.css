@@ -1,0 +1,20 @@
+.count { text-align: center; padding: var(--spacing-3); margin-bottom: var(--spacing-2); border-radius: var(--radius-md); background: linear-gradient(120deg, color-mix(in srgb, var(--person-a) 18%, transparent), color-mix(in srgb, var(--person-b) 22%, transparent)); }
+.count span, .count small { display: block; font-size: 0.78rem; color: var(--muted-foreground); }
+.count b { display: block; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+.symbol { width: 1.6rem; text-align: center; font-size: 1.05rem; color: var(--love); }
+.when { font-size: 0.8rem; white-space: nowrap; }
+.party { position: relative; overflow: hidden; display: flex; gap: var(--spacing-4); align-items: center; padding: var(--spacing-6) var(--spacing-4); border-radius: var(--radius-lg); border: 2px solid var(--love); }
+.love { background: linear-gradient(120deg, color-mix(in srgb, var(--love) 35%, var(--card)), color-mix(in srgb, var(--person-b) 30%, var(--card))); }
+.cake { border-color: var(--warning); background: linear-gradient(120deg, color-mix(in srgb, var(--warning) 30%, var(--card)), color-mix(in srgb, var(--person-a) 25%, var(--card))); }
+.party b { font-size: 1.3rem; }
+.party p { margin: 2px 0 0; }
+.party > div:last-child, .emoji { position: relative; z-index: 1; }
+.emoji { font-size: 2.4rem; }
+.confetti { position: absolute; inset: 0; pointer-events: none; }
+.confetti i { position: absolute; top: -1.5rem; font-style: normal; opacity: 0.85; animation: fall linear infinite; }
+@keyframes fall { to { transform: translateY(11rem) rotate(200deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
+.together { margin-bottom: var(--spacing-4); }
+.party { margin-bottom: var(--spacing-4); }
+.body { display: grid; gap: var(--spacing-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+.body .count { display: flex; flex-direction: column; justify-content: center; margin: 0; }

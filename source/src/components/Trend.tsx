@@ -1,10 +1,11 @@
+import { config } from "../lib/config";
 /* Gráficos do painel: área com gradiente, comparação de meses, barras diárias, rosca. */
 import React, { useId, useLayoutEffect, useRef, useState } from "react";
 import { planner } from "../helpers/planner";
 import c from "./Charts.module.css";
 import d from "./Dash.module.css";
 
-const short = (v: number) => (Math.abs(v) >= 1000 ? `${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil` : Math.round(v).toString());
+const short = (v: number) => (config().hide ? "••" : Math.abs(v) >= 1000 ? `${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil` : Math.round(v).toString());
 const dm = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
 
 function useWidth() {

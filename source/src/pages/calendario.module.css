@@ -1,0 +1,42 @@
+.filters { display: flex; flex-direction: column; gap: var(--spacing-3); margin-bottom: var(--spacing-4); }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.chip { flex: none; padding: 0.4rem 0.75rem; border-radius: var(--radius-full); border: 1px solid var(--border); background: none; color: var(--muted-foreground); font: 600 0.78rem var(--font-family-base); cursor: pointer; }
+.on { background: var(--secondary); color: var(--foreground); border-color: var(--primary); }
+.layout { display: grid; gap: var(--spacing-4); grid-template-columns: minmax(0, 1fr); margin-bottom: var(--spacing-4); align-items: start; }
+@media (min-width: 1100px) { .layout { grid-template-columns: minmax(0, 2fr) minmax(19rem, 1fr); } }
+.nav { display: flex; align-items: center; gap: var(--spacing-2); margin-bottom: var(--spacing-3); }
+.nav b { min-width: 11rem; text-align: center; }
+.nav b::first-letter { text-transform: uppercase; }
+.nav button:last-child { margin-left: auto; }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.weekday { text-align: center; font-size: 0.7rem; color: var(--muted-foreground); }
+.day { min-height: 3.6rem; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; border: 1px solid var(--border); border-radius: var(--radius); background: none; color: inherit; font: inherit; cursor: pointer; overflow: hidden; }
+.day b { font-size: 0.82rem; font-weight: 600; }
+.day em { display: none; }
+.out { opacity: 0.4; }
+.today b { background: var(--primary); color: var(--primary-foreground); border-radius: var(--radius-full); min-width: 1.45rem; }
+.picked { border-color: var(--foreground); background: var(--secondary); }
+.loveDay { border: 2px solid var(--love); background: color-mix(in srgb, var(--love) 22%, transparent); }
+.cakeDay { border: 2px solid var(--warning); background: color-mix(in srgb, var(--warning) 20%, transparent); }
+.marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px 3px; font-size: 0.68rem; line-height: 1.1; }
+.marks i { font-style: normal; }
+@media (min-width: 900px) {
+  .day { min-height: 6rem; align-items: stretch; text-align: left; padding: 6px; }
+  .day b { align-self: flex-start; text-align: center; }
+  .marks { justify-content: flex-start; font-size: 0.78rem; }
+  .day em { display: block; font-style: normal; font-size: 0.68rem; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+.namoro, .mes { color: var(--love); }
+.niver { color: var(--warning); }
+.compromisso { color: var(--person-b); }
+.data { color: var(--warning); }
+.plano { color: var(--info); }
+.meta { color: var(--primary); }
+.receber { color: var(--success); }
+.pagar { color: var(--error); }
+.feriado { color: var(--muted-foreground); }
+.item { display: flex; width: 100%; align-items: center; gap: var(--spacing-3); padding: 9px 0; border: 0; border-bottom: 1px solid var(--border); background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; }
+button.item, a.item { cursor: pointer; }
+.item b { display: block; font-weight: 600; font-size: 0.88rem; }
+.item small { display: block; font-size: 0.74rem; color: var(--muted-foreground); }
+.symbol { width: 1.6rem; flex: none; text-align: center; font-size: 1.05rem; }

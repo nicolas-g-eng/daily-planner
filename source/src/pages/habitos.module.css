@@ -1,8 +1,20 @@
-.scroll { overflow-x: auto; margin-bottom: var(--spacing-3); }
-.line { display: flex; gap: 4px; align-items: center; padding: 6px 0; min-width: max-content; }
-.name { width: 11rem; }
-.cell { width: 2rem; height: 2rem; border: 1px solid var(--border); background: none; color: var(--muted-foreground); border-radius: var(--radius); font: 500 0.7rem var(--font-family-monospace); cursor: pointer; }
-.on { background: var(--success); border-color: var(--success); color: var(--success-foreground); font-size: 0.95rem; }
-.col { display: flex; flex-direction: column; gap: var(--spacing-2); }
+.habit { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.check { width: 2.75rem; height: 2.75rem; border-radius: var(--radius-full); border: 2px solid var(--border); background: none; color: inherit; font-size: 1.2rem; cursor: pointer; }
+.text b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.text small { color: var(--muted-foreground); }
+.week { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(7, minmax(0, 2.6rem)); gap: 4px; }
+.cell { display: flex; flex-direction: column; align-items: center; padding: 4px 0; border: 1px solid var(--border); background: none; color: var(--muted-foreground); border-radius: var(--radius); font: 600 0.75rem var(--font-family-base); cursor: pointer; }
+.cell small { font-size: 0.6rem; opacity: 0.8; }
+.on { background: var(--success); border-color: var(--success); color: var(--success-foreground); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (min-width: 900px) {
+  .habit { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .week { grid-column: auto; grid-row: auto; grid-template-columns: repeat(7, 2.6rem); }
+}
+.review { display: block; margin-top: var(--spacing-4); }
+.review summary { cursor: pointer; font-weight: 600; }
+.review summary span { display: block; font-weight: 400; }
+.review[open] summary { margin-bottom: var(--spacing-3); }
+.col { display: flex; flex-direction: column; gap: var(--spacing-2); margin-top: var(--spacing-3); }
 .wheel { display: grid; grid-template-columns: 8rem 1fr 1.5rem; gap: var(--spacing-2); align-items: center; }
 .wheel input { accent-color: var(--primary); }

@@ -58,7 +58,7 @@ export default function Relatorios({ api }: { api: Api }) {
         <div><span className={s.eyebrow}>Resultado</span><b className={`${s.big} ${flow.income >= flow.expense ? s.good : s.bad}`}>{flow.income >= flow.expense ? "▲ " : "▼ "}{planner.money(flow.income - flow.expense)}</b></div>
         <div><span className={s.eyebrow}>Guardado do que entrou</span><b className={s.big}>{rate === null ? "sem entrada" : `${rate}%`}</b></div>
       </div>
-      <div className={s.grid}>
+      <div className={s.flow}>
         <section className={s.card}><h2>Entrou e saiu</h2><Bars onSelect={(i) => setDetail({ title: `Lançamentos de ${labels[i]}`, records: counted(data).filter((r) => r.date >= months[i].start && r.date.slice(0, 10) <= months[i].end) })} labels={labels} series={[{ name: "Entrou", values: flows.map((f) => f.income) }, { name: "Saiu", values: flows.map((f) => f.expense) }]} /></section>
         <section className={s.card}>
           <h2>Categorias do mês</h2>

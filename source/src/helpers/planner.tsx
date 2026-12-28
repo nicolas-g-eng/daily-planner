@@ -1,3 +1,4 @@
+import { config } from "../lib/config";
 export namespace planner {
   export type Attachment = { id: string; name: string; type: string; size: number };
   export type Rate = { id: string; rate: number; date: string };
@@ -13,13 +14,14 @@ export namespace planner {
   export type MapNode = { id: string; parent: string | null; x: number; y: number; text: string; kind: string; status: string; note: string; discarded: boolean; collapsed: boolean; chance: number | null; planId: string | null };
   export type MapLink = { from: string; to: string };
   export type LifeMap = { id: string; title: string; nodes: MapNode[]; links: MapLink[]; archived: boolean; updatedAt: string };
+  export type Event = { id: string; title: string; date: string; time: string; kind: string; owner?: string; yearly: boolean; note: string };
   export type Habit = { owner?: string; id: string; name: string; archived: boolean };
   export type Review = { horizon: string; period: string; good: string; improve: string; next: string; wheel: Record<string, number> };
   export type Item = { id: string; kind: string; name: string; note: string; price: number; until: string | null; done: boolean; archived: boolean; attachments: Attachment[]; createdAt: string };
   export type Prefs = { nameA?: string; nameB?: string; cushion: number; gross?: number; margin?: number; saved?: number };
   export type Data = { items: Item[]; prefs: Prefs;
     accounts: Account[]; categories: Category[]; records: Rec[]; budgets: Budget[]; planned: Planned[]; moneyGoals: MoneyGoal[];
-    plans: Plan[]; planLog: PlanLog[]; maps: LifeMap[]; imports: Import[]; rates: Rate[]; habits: Habit[]; habitLogs: { habitId: string; day: string }[]; reviews: Review[];
+    plans: Plan[]; planLog: PlanLog[]; maps: LifeMap[]; imports: Import[]; rates: Rate[]; habits: Habit[]; events: Event[]; habitLogs: { habitId: string; day: string }[]; reviews: Review[];
   };
 
   export const areas = ["Pessoal", "Saúde", "Finanças", "Carreira", "Estudos", "Relacionamentos", "Família", "Lazer"];
@@ -28,7 +30,7 @@ export namespace planner {
   ];
 
   export const currencies = ["BRL", "USD", "EUR", "GBP", "ARS", "PYG", "UYU", "CLP", "MXN", "CAD", "AUD", "CHF", "JPY", "CNY"];
-  export const money = (v: number, currency = "BRL") => new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(v);
+  export const money = (v: number, currency = "BRL") => config().hide ? "R$ ••••" : new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(v);
   export const num = (s: string) => {
     const t = s.replace(/[R$\s]/g, "");
     return Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t);

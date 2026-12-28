@@ -2,7 +2,7 @@
 import { planner } from "../helpers/planner";
 import type { Entity } from "./model";
 
-export type SaveEntity = "accounts" | "categories" | "records" | "budgets" | "planned" | "moneyGoals" | "plans" | "maps" | "habits" | "rates" | "items" | "prefs";
+export type SaveEntity = "accounts" | "categories" | "records" | "budgets" | "planned" | "moneyGoals" | "plans" | "maps" | "habits" | "rates" | "items" | "prefs" | "events";
 export type InputType =
   | { op: "save"; entity: SaveEntity; id?: string; values: Record<string, unknown> }
   | { op: "transfer"; from: string; to: string; amount: number; received?: number; date: string; note: string }

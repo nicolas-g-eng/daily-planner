@@ -65,7 +65,7 @@ export default function Mais({ api }: { api: Api }) {
   const items = data.items.filter((i) => !i.archived && i.kind !== "wish" && i.kind !== "cenario");
 
   return (
-    <div className={s.grid}>
+    <div className={s.flow}>
       <section className={s.card}>
         <h2>Contas e cartões<button className={s.btn} onClick={newAccount}>Nova conta</button></h2>
         {data.accounts.map((a) => { const b = planner.balance(data, a); return (

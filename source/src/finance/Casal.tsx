@@ -11,6 +11,7 @@ import s from "../components/Shell.module.css";
 import k from "./Casal.module.css";
 
 const people: Person[] = ["a", "b"];
+const aimed = (g: planner.MoneyGoal) => !g.closed && (g.kind === "goal" || g.kind === "buy") && g.target > 0;
 
 export default function Casal({ data }: { data: planner.Data }) {
   const { act, save } = usePlanner();
@@ -43,6 +44,7 @@ export default function Casal({ data }: { data: planner.Data }) {
 
   return (
     <div className={k.wrap}>
+        <div className={k.col}>
       <section className={s.card}>
         <h2>Este mês, lado a lado</h2>
         <div className={k.totals}>
@@ -59,7 +61,7 @@ export default function Casal({ data }: { data: planner.Data }) {
                 <dt>Saiu</dt><dd>{planner.money(x.flow.expense)}</dd>
                 <dt>Saldo nas contas</dt><dd>{planner.money(x.balance)}</dd>
                 <dt>Parte dos gastos</dt><dd>{spent ? Math.round((x.flow.expense / spent) * 100) : 0}%</dd>
-                <dt>Guardou do que ganhou</dt><dd>{x.flow.income ? `${Math.round(((x.flow.income - x.flow.expense) / x.flow.income) * 100)}%` : "sem entradas"}</dd>
+                <dt>{x.flow.income >= x.flow.expense ? "Sobrou do que entrou" : "Gastou além do que entrou"}</dt><dd>{x.flow.income ? `${Math.round((Math.abs(x.flow.income - x.flow.expense) / x.flow.income) * 100)}%` : "sem entradas"}</dd>
               </dl>
             </button>
           ))}
@@ -69,6 +71,8 @@ export default function Casal({ data }: { data: planner.Data }) {
         <h2>Gastos de cada um em 6 meses</h2>
         <Bars labels={months.map((m) => label(m.start))} series={byMonth} />
       </section>
+        </div>
+        <div className={k.col}>
       <section className={s.card}>
         <h2>No que cada um gastou</h2>
         {!top.length && <div className={s.empty}>Nenhum gasto neste mês.</div>}
@@ -81,17 +85,18 @@ export default function Casal({ data }: { data: planner.Data }) {
       </section>
       <section className={s.card}>
         <h2>Metas e compras<Link to="/metas">abrir</Link></h2>
+        {!data.moneyGoals.some(aimed) && <div className={s.muted}>Nenhuma meta ainda. Quando cadastrarem, aparece aqui separado por dono.</div>}
         {(["ab", "a", "b"] as Owner[]).map((o) => {
-          const goals = data.moneyGoals.filter((g) => !g.closed && (g.kind === "goal" || g.kind === "buy") && g.target > 0 && (g.owner || "a") === o);
-          return (
+          const goals = data.moneyGoals.filter((g) => aimed(g) && (g.owner || "a") === o);
+          return !goals.length ? null : (
             <div key={o} className={k.goals}>
               <b>{personName(data, o)}</b>
-              {!goals.length && <div className={s.muted}>Nenhuma meta ainda.</div>}
               {goals.map((g) => <div key={g.id}><div className={k.goal}><span>{g.name}</span><small>{planner.money(g.current)} de {planner.money(g.target)}</small></div><Meter value={g.current} max={g.target} over={false} /></div>)}
             </div>
           );
         })}
       </section>
+        </div>
       <Detail data={data} spec={detail} close={() => setDetail(null)} edit={(record) => setEntry({ record })} />
       <RecordSheet api={{ data, act, save }} entry={entry} close={() => setEntry(null)} />
     </div>

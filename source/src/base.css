@@ -77,3 +77,22 @@
 html { background: var(--background); }
 body { margin: 0; }
 *, *::before, *::after { box-sizing: border-box; }
+
+/* cor de destaque escolhida nos Ajustes */
+html[data-accent="azul"] { --primary: #1667c4; --primary-foreground: #fff; --accent: #1667c4; }
+html.dark[data-accent="azul"] { --primary: #55a8f5; --primary-foreground: #04121f; --accent: #55a8f5; }
+html[data-accent="roxo"] { --primary: #6247c9; --primary-foreground: #fff; --accent: #6247c9; }
+html.dark[data-accent="roxo"] { --primary: #a996ff; --primary-foreground: #120a2e; --accent: #a996ff; }
+html[data-accent="rosa"] { --primary: #b8336f; --primary-foreground: #fff; --accent: #b8336f; }
+html.dark[data-accent="rosa"] { --primary: #f481b4; --primary-foreground: #2b0716; --accent: #f481b4; }
+html[data-accent="ambar"] { --primary: #8a5a00; --primary-foreground: #fff; --accent: #8a5a00; }
+html.dark[data-accent="ambar"] { --primary: #f2b134; --primary-foreground: #221600; --accent: #f2b134; }
+/* daltonismo: azul é bom, laranja é atenção */
+html[data-blind] { --success: #1260b0; --error: #b35000; }
+html.dark[data-blind] { --success: #6cbcff; --success-foreground: #04121f; --error: #ffa143; --error-foreground: #231000; }
+html[data-size="grande"] { font-size: 112.5%; }
+html[data-size="maior"] { font-size: 125%; }
+html[data-compact] { --spacing-3: 0.5rem; --spacing-4: 0.7rem; --spacing-6: 1rem; --spacing-8: 1.25rem; }
+
+:root { --love: #c02a63; }
+.dark { --love: #ff6b9d; }

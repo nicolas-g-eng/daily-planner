@@ -4,3 +4,6 @@
 .steps a { color: var(--primary); }
 .gap { margin-top: var(--spacing-6) !important; }
 .repo { flex-basis: 100%; overflow-wrap: anywhere; font-family: var(--font-family-monospace); }
+.option { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--spacing-3); font-size: 0.82rem; }
+.check { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.check input { width: 1.1rem; height: 1.1rem; accent-color: var(--primary); }

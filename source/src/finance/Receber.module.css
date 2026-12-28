@@ -1,0 +1,11 @@
+.head { display: flex; justify-content: space-between; margin: var(--spacing-3) 0 0; padding-bottom: 4px; border-bottom: 1px solid var(--border); font-size: 0.78rem; font-weight: 600; color: var(--muted-foreground); }
+.head span:first-child::first-letter { text-transform: uppercase; }
+.head span:first-child { display: inline-block; }
+.row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+.what { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 2px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.what b { font-weight: 600; font-size: 0.88rem; }
+.what small { color: var(--muted-foreground); font-size: 0.74rem; }
+.value { font-weight: 650; white-space: nowrap; }
+.act { width: 5.2rem; flex: none; justify-content: center; }
+.got { margin-top: var(--spacing-3); }
+.got summary { cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--success); }

@@ -3,14 +3,15 @@ import { toast } from "sonner";
 import { usePlanner } from "../helpers/usePlanner";
 import { useMe, setMe, personName } from "../helpers/people";
 import { backup, connect, disconnect, fromFile, importOps, restoreFiles, sync } from "../lib/store";
-import { toggleTheme } from "../lib/theme";
+import { useConfig, setConfig, sections, accents, type Section } from "../lib/config";
 import { installer } from "../lib/install";
 import { planner } from "../helpers/planner";
 import s from "../components/Shell.module.css";
 import c from "./ajustes.module.css";
 
 export default function Settings() {
-  const { status, remote, data } = usePlanner();
+  const { status, remote, data, save } = usePlanner();
+  const cfg = useConfig();
   const { me } = useMe();
   const [repo, setRepo] = useState("nicolas-g-eng/daily-planner-dados");
   const [token, setToken] = useState("");
@@ -18,6 +19,12 @@ export default function Settings() {
   const [canInstall, setCanInstall] = useState(installer.ready());
   useEffect(() => installer.watch(() => setCanInstall(installer.ready())), []);
   const installed = matchMedia("(display-mode: standalone)").matches;
+
+  const choice = <T extends string | number | boolean>(label: string, value: T, options: [T, string][], set: (v: T) => void) => (
+    <div className={c.option}><span>{label}</span><div className={s.tools} role="group" aria-label={label}>{options.map(([v, text]) => <button key={String(v)} type="button" aria-pressed={value === v} className={`${s.btn} ${value === v ? s.on : ""}`} onClick={() => set(v)}>{value === v ? "✓ " : ""}{text}</button>)}</div></div>
+  );
+  const move = (k: Section, by: number) => { const order = [...cfg.order]; const i = order.indexOf(k); [order[i], order[i + by]] = [order[i + by], order[i]]; setConfig({ order }); };
+  const keep = (values: Record<string, unknown>) => void save("prefs", values, "main").then(() => toast.success("Salvo.")).catch(() => {});
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,7 +55,43 @@ export default function Settings() {
     <>
       <title>Ajustes | NK</title>
       <header className={s.head}><h1 className={s.title}>Ajustes</h1></header>
-      <div className={s.grid}>
+      <div className={s.flow}>
+        <section className={s.card}>
+          <h2>Aparência</h2>
+          {choice("Tema", cfg.theme, [["dark", "Escuro"], ["light", "Claro"], ["auto", "Igual ao aparelho"]], (theme) => setConfig({ theme }))}
+          {choice("Cor de destaque", cfg.accent, Object.entries(accents) as [keyof typeof accents, string][], (accent) => setConfig({ accent }))}
+          {choice("Cores para daltonismo (azul e laranja)", cfg.blind, [[false, "Desligado"], [true, "Ligado"]], (blind) => setConfig({ blind }))}
+          {choice("Tamanho do texto", cfg.size, [["normal", "Normal"], ["grande", "Grande"], ["maior", "Maior"]], (size) => setConfig({ size }))}
+          {choice("Espaçamento", cfg.compact, [[false, "Confortável"], [true, "Compacto"]], (compact) => setConfig({ compact }))}
+        </section>
+        <section className={s.card}>
+          <h2>Tela inicial</h2>
+          <p className={s.muted}>Escolha o que aparece em "Nós" e em que ordem.</p>
+          {cfg.order.map((k, i) => (
+            <div key={k} className={s.row}>
+              <label className={`${s.grow} ${c.check}`}><input type="checkbox" checked={!cfg.off.includes(k)} onChange={() => setConfig({ off: cfg.off.includes(k) ? cfg.off.filter((x) => x !== k) : [...cfg.off, k] })} />{sections[k]}</label>
+              <button type="button" className={s.icon} disabled={i === 0} onClick={() => move(k, -1)} aria-label={`Subir ${sections[k]}`}>↑</button>
+              <button type="button" className={s.icon} disabled={i === cfg.order.length - 1} onClick={() => move(k, 1)} aria-label={`Descer ${sections[k]}`}>↓</button>
+            </div>
+          ))}
+        </section>
+        <section className={s.card}>
+          <h2>Do seu jeito</h2>
+          {choice("Ao abrir o app, ir para", cfg.start, [["/", "Nós"], ["/planos", "Planos"], ["/calendario", "Datas"], ["/financas", "Dinheiro"], ["/metas", "Metas"]], (start) => setConfig({ start }))}
+          {choice("A receber mostra", cfg.receiveDays, [[15, "15 dias"], [45, "45 dias"], [90, "3 meses"], [185, "6 meses"]], (receiveDays) => setConfig({ receiveDays }))}
+          {choice("Hábitos no app", cfg.habits, [[true, "Mostrar"], [false, "Esconder"]], (habits) => setConfig({ habits }))}
+          {choice("Valores em dinheiro", cfg.hide, [[false, "Visíveis"], [true, "Ocultos"]], (hide) => setConfig({ hide }))}
+          <p className={s.muted}>Aparência e telas valem só para este aparelho.</p>
+        </section>
+        {data && <section className={s.card}>
+          <h2>Nós dois</h2>
+          <form key={`${data.prefs.nameA}|${data.prefs.nameB}|${data.prefs.cushion}`} className={c.form} onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); keep({ nameA: String(f.get("a")).trim(), nameB: String(f.get("b")).trim(), cushion: Number(String(f.get("cushion")).replace(/\./g, "").replace(",", ".")) || 0 }); }}>
+            <label className={c.label}>Nome da primeira pessoa<input name="a" className={s.field} defaultValue={data.prefs.nameA ?? ""} /></label>
+            <label className={c.label}>Nome da segunda pessoa<input name="b" className={s.field} defaultValue={data.prefs.nameB ?? ""} /></label>
+            <label className={c.label}>Dinheiro que não queremos tocar (sai do "livre para gastar")<input name="cushion" className={s.field} inputMode="decimal" defaultValue={String(data.prefs.cushion || 0).replace(".", ",")} /></label>
+            <button className={s.btn}>Salvar</button>
+          </form>
+        </section>}
         <section className={s.card}>
           <h2>Quem usa este aparelho</h2>
           <div className={s.tools}>{(["a", "b"] as const).map((p) => <button key={p} aria-pressed={me === p} className={`${s.btn} ${me === p ? s.on : ""}`} onClick={() => setMe(p)}>{personName(data, p)}</button>)}</div>
@@ -88,8 +131,6 @@ export default function Settings() {
               <li>Computador (Chrome ou Edge): ícone de instalar na barra de endereço.</li>
             </ul>
           )}
-          <h2 className={c.gap}>Aparência</h2>
-          <button className={s.btn} onClick={toggleTheme}>Alternar claro e escuro</button>
         </section>
         <section className={s.card}>
           <h2>Cópia de segurança</h2>

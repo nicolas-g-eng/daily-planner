@@ -1,4 +1,8 @@
-.wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: var(--spacing-4); margin-bottom: var(--spacing-4); align-items: start; }
+.wrap { display: grid; gap: var(--spacing-4); grid-template-columns: minmax(0, 1fr); margin-bottom: var(--spacing-4); }
+@media (min-width: 1100px) { .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+/* as duas colunas terminam juntas */
+.col { display: flex; flex-direction: column; gap: var(--spacing-4); }
+.col > section:last-child { flex: 1; }
 .totals { display: flex; flex-wrap: wrap; gap: var(--spacing-4); margin-bottom: var(--spacing-3); }
 .totals span { display: block; font-size: 0.74rem; color: var(--muted-foreground); }
 .totals b { font: 700 1.2rem var(--font-family-display); }

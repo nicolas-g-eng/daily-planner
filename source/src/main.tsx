@@ -5,9 +5,11 @@ import { registerSW } from "virtual:pwa-register";
 import "@fontsource-variable/geist";
 import "./base.css";
 import "./lib/install";
+import "./lib/config";
 import { Shell } from "./components/Shell";
 import Today from "./pages/_index";
 import Plans from "./pages/planos";
+import Dates from "./pages/calendario";
 import { lazy, Suspense } from "react";
 import Habits from "./pages/habitos";
 import Settings from "./pages/ajustes";
@@ -25,6 +27,7 @@ createRoot(document.getElementById("root")!).render(
       <Routes>
         <Route path="/" element={<Today />} />
         <Route path="/planos" element={<Plans />} />
+        <Route path="/calendario" element={<Dates />} />
         <Route path="/financas" element={<Finance />} />
         <Route path="/metas" element={<Goals />} />
         <Route path="/habitos" element={<Habits />} />

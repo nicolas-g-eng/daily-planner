@@ -1,9 +1,10 @@
+import { config } from "../lib/config";
 /* Gráficos em SVG próprio: leves, com leitura ao passar o dedo ou o mouse. */
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { planner } from "../helpers/planner";
 import c from "./Charts.module.css";
 
-const short = (v: number) => (Math.abs(v) >= 1000 ? `${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil` : Math.round(v).toString());
+const short = (v: number) => (config().hide ? "••" : Math.abs(v) >= 1000 ? `${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil` : Math.round(v).toString());
 
 function useWidth() {
   const ref = useRef<HTMLDivElement>(null);

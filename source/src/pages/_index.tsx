@@ -12,16 +12,19 @@ import { Lead, when, Settle } from "../finance/Pagar";
 import { type Api, plannedForm, planForm } from "../lib/forms";
 import s from "../components/Shell.module.css";
 import c from "../finance/finance.module.css";
-import Rateios from "../finance/Rateios";
+import Receber from "../finance/Receber";
 import { Avatar, Faces } from "../components/Couple";
 import { counted } from "../components/Detail";
 import h from "./home.module.css";
+import Juntos, { Festa } from "../components/Juntos";
+import { useConfig, type Section } from "../lib/config";
 import { Meter } from "../components/Charts";
 
 export default function Today() {
   const { data, error, act, save } = usePlanner();
   const [form, setForm] = React.useState<FormSpec>(null);
   const { me } = useMe();
+  const cfg = useConfig();
   const today = planner.today();
   if (error) return <div className={s.card}>{error.message}</div>;
   if (!data) return <Skeleton style={{ height: "20rem" }} />;
@@ -34,8 +37,7 @@ export default function Today() {
   const weight: Record<string, number> = { high: 0, normal: 1, low: 2 };
   const focus = plans.filter((p) => p.status === "open" && p.due <= today).sort((a, b) => (weight[a.priority] ?? 1) - (weight[b.priority] ?? 1) || (a.time || "99").localeCompare(b.time || "99"));
   const doneToday = plans.filter((p) => p.horizon === "day" && p.due === today && p.status !== "open");
-  // quem divide conta aparece no cartão do rateio, não nesta lista
-  const upcoming = planner.dues(mine, planner.addDays(today, 15)).filter((d) => !(d.plan?.split && d.amount > 0));
+  const upcoming = planner.dues(mine, planner.addDays(today, 15)).filter((d) => d.amount < 0);
   const habits = data.habits.filter((h) => !h.archived && ownerOf(h) === me);
   const hour = new Date().getHours();
   const month = planner.range("month", today);
@@ -49,17 +51,10 @@ export default function Today() {
   const goals = data.moneyGoals.filter((g) => !g.closed && (g.kind === "goal" || g.kind === "buy") && g.target > 0).slice(0, 4);
   const monthName = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"][Number(today.slice(5, 7)) - 1];
 
-  return (
-    <>
-      <title>Nós | NK</title>
-      <header className={h.head}>
-        <Faces who="ab" size={52} />
-        <div>
-          <h1 className={s.title}>{hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite"}, {personName(data, me)}</h1>
-          <span className={s.eyebrow}>{planner.range("day", today).label}{weekPlans.length > 0 && `. ${done} de ${weekPlans.length} planos da semana cumpridos.`}</span>
-        </div>
-      </header>
-      <section className={`${s.card} ${h.month}`}>
+  const blocks: Record<Section, React.ReactNode> = {
+    juntos: <Juntos data={data} />,
+    mes: (
+<section className={`${s.card} ${h.month}`}>
         <h2>Nosso {monthName}<Link to="/financas">ver tudo</Link></h2>
         <div className={h.nums}>
           <div><span>Entrou</span><b className={s.good}>{planner.money(income)}</b></div>
@@ -71,25 +66,34 @@ export default function Today() {
         </div>
         <div className={h.legend}>{side.map((x) => <span key={x.p}><Avatar who={x.p} size={22} /><span>{x.name} gastou <b>{planner.money(x.expense)}</b></span></span>)}</div>
       </section>
-      <section className={`${s.card} ${h.month}`}>
+),
+    planos: (
+<section className={`${s.card} ${h.month}`}>
         <h2>Nossos planos <Link to="/planos">abrir</Link></h2>
         {!ours.length && <div className={h.empty}><p>Ainda não tem nada de vocês dois aqui.</p><button className={`${s.btn} ${s.main_btn}`} onClick={() => setForm(planForm(api, { owner: "ab", due: planner.range("year", today).end }))}>Criar o primeiro plano juntos</button></div>}
-        <PlanList plans={ours} compact />
+        {ours.length > 0 && <PlanList plans={ours} compact />}
       </section>
-      <div className={s.grid}>
-        <section className={s.card}>
+),
+    metas: (
+<section className={s.card}>
           <h2>Nossas metas <Link to="/metas">abrir</Link></h2>
           {!goals.length && <div className={s.empty}>Cadastre a primeira em Metas.</div>}
           {goals.map((g) => <Link key={g.id} to="/metas" className={h.goal}><Faces who={ownerOf(g)} size={20} /><span><span>{g.name}<small>{planner.money(g.current)} de {planner.money(g.target)}</small></span><Meter value={g.current} max={g.target} over={false} /></span></Link>)}
         </section>
-        <section className={s.card}>
+),
+    hoje: (
+<section className={s.card}>
           <h2>Para resolver hoje <Link to="/planos">ver planos</Link></h2>
           <PlanList plans={[...focus, ...doneToday]} empty="Dia livre. Use o botão + para anotar uma tarefa." />
         </section>
-        <Rateios api={api} compact />
-        {mine.accounts.length > 0 && <div><Accounts data={mine} /><Livre data={mine} /></div>}
-        <section className={s.card}>
-          <h2>Vence em 15 dias <Link to="/financas?aba=pagar">a pagar</Link></h2>
+),
+    receber: (
+<Receber api={api} />
+),
+    contas: mine.accounts.length > 0 ? <div><Accounts data={mine} /><Livre data={mine} /></div> : null,
+    pagar: (
+<section className={s.card}>
+          <h2>A pagar em 15 dias <Link to="/financas?aba=pagar">ver tudo</Link></h2>
           {!upcoming.length && <div className={s.empty}>Nada vencendo.</div>}
           {upcoming.map((d, i) => (
             <div key={i} className={`${c.item} ${d.plan ? c.tap : ""}`} onClick={(e) => { if (d.plan && !(e.target as HTMLElement).closest("button, a")) setForm(plannedForm(api, d.plan)); }}>
@@ -100,7 +104,9 @@ export default function Today() {
             </div>
           ))}
         </section>
-        <section className={s.card}>
+),
+    habitos: cfg.habits ? (
+<section className={s.card}>
           <h2>Hábitos de hoje <Link to="/habitos">abrir</Link></h2>
           {!habits.length && <div className={s.empty}>Cadastre seus hábitos em Hábitos.</div>}
           <div className={s.tools}>
@@ -110,7 +116,31 @@ export default function Today() {
             })}
           </div>
         </section>
-      </div>
+) : null,
+  };
+
+  const groups: { wide: boolean; keys: Section[] }[] = [];
+  for (const k of cfg.order.filter((k) => !cfg.off.includes(k) && blocks[k])) {
+    const wide = k === "juntos" || k === "mes" || k === "planos";
+    const last = groups[groups.length - 1];
+    if (!wide && last && !last.wide) last.keys.push(k); else groups.push({ wide, keys: [k] });
+  }
+
+  return (
+    <>
+      <title>Nós | NK</title>
+      <header className={h.head}>
+        <Faces who="ab" size={52} />
+        <div>
+          <h1 className={s.title}>{hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite"}, {personName(data, me)}</h1>
+          <span className={s.eyebrow}>{planner.range("day", today).label}{weekPlans.length > 0 && `. ${done} de ${weekPlans.length} planos da semana cumpridos.`}</span>
+        </div>
+      </header>
+      <Festa data={data} />
+      {groups.map((g) => g.wide
+        ? <React.Fragment key={g.keys[0]}>{blocks[g.keys[0]]}</React.Fragment>
+        // poucos quadros esticam na largura toda; muitos se encaixam em colunas
+        : <div key={g.keys[0]} className={g.keys.length < 3 ? s.grid : s.flow}>{g.keys.map((k) => <React.Fragment key={k}>{blocks[k]}</React.Fragment>)}</div>)}
       <FormDialog spec={form} close={() => setForm(null)} />
     </>
   );
