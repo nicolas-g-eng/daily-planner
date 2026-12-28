@@ -13,7 +13,6 @@ import Habits from "./pages/habitos";
 import Settings from "./pages/ajustes";
 import { start } from "./lib/store";
 
-const Maps = lazy(() => import("./pages/mapas"));
 const Finance = lazy(() => import("./pages/financas"));
 
 registerSW({ immediate: true });
@@ -25,7 +24,6 @@ createRoot(document.getElementById("root")!).render(
       <Routes>
         <Route path="/" element={<Today />} />
         <Route path="/planos" element={<Plans />} />
-        <Route path="/mapas" element={<Maps />} />
         <Route path="/financas" element={<Finance />} />
         <Route path="/habitos" element={<Habits />} />
         <Route path="/ajustes" element={<Settings />} />

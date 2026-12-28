@@ -15,7 +15,8 @@ const accounts = (d: planner.Data) => d.accounts.filter((a) => !a.archived);
 export const accOptions = (d: planner.Data): [string, string][] => accounts(d).map((a) => [a.id, a.currency === "BRL" ? a.name : `${a.name} (${a.currency})`]);
 export const catOptions = (d: planner.Data): [string, string][] => d.categories.filter((x) => !x.archived).map((x): [string, string] => [x.id, x.name]).sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
 export const catName = (d: planner.Data, id: string | null) => d.categories.find((x) => x.id === id)?.name ?? "Sem categoria";
-const main = (d: planner.Data) => accounts(d).find((a) => /ita[uú]/i.test(a.name) && a.type !== "cartao")?.id ?? accounts(d)[0]?.id;
+const eu = () => { try { return localStorage.getItem("nk-eu") ?? "a"; } catch { return "a"; } };
+const main = (d: planner.Data) => accounts(d).filter((a) => (a.owner || "a") === eu()).find((a) => /ita[uú]/i.test(a.name) && a.type !== "cartao")?.id ?? accounts(d)[0]?.id;
 
 export function recordForm({ data, save }: Api, record?: planner.Rec, preset: Record<string, unknown> = {}): FormSpec {
   const initial: Record<string, unknown> = record

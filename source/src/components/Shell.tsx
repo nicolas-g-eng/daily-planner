@@ -1,18 +1,18 @@
 import React, { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router";
-import { Sun, Target, Network, Wallet, Repeat, Settings, Cloud, CloudOff, RefreshCw, CloudAlert, Plus } from "lucide-react";
+import { Sun, Target, Wallet, Repeat, Settings, Cloud, CloudOff, RefreshCw, CloudAlert, Plus } from "lucide-react";
 import { Toaster } from "sonner";
 import s from "./Shell.module.css";
 import { usePlanner } from "../helpers/usePlanner";
 import { toggleTheme } from "../lib/theme";
 import { Palette } from "./Palette";
+import { Who } from "./Who";
 
-const links = [["/", "Hoje", Sun], ["/planos", "Planos", Target], ["/financas", "Finanças", Wallet], ["/mapas", "Mapas", Network], ["/habitos", "Hábitos", Repeat]] as const;
+const links = [["/", "Hoje", Sun], ["/planos", "Planos", Target], ["/financas", "Finanças", Wallet], ["/habitos", "Hábitos", Repeat]] as const;
 
 const Logo = () => (
-  <svg viewBox="0 0 48 48" className={s.logo} role="img" aria-label="N">
-    <path d="M12 38V10L36 38V10" />
-    <circle cx="12" cy="38" r="4" /><circle cx="12" cy="10" r="4" /><circle cx="36" cy="38" r="4" /><circle cx="36" cy="10" r="4" />
+  <svg viewBox="0 0 48 48" className={s.logo} role="img" aria-label="NK">
+    <path d="M6 36V12L20 36V12M29 12V36M42 12L29 25L42 36" />
   </svg>
 );
 
@@ -33,11 +33,11 @@ export const Shell = ({ children }: { children: React.ReactNode }) => {
   return (
     <div className={s.shell}>
       <aside className={s.side}>
-        <div className={s.brand}><Logo /><b>Daily Planner</b></div>
+        <div className={s.brand}><Logo /><b>NK</b></div>
         <nav className={s.nav}>
           <button className={s.add} onClick={() => setOpen(true)} aria-label="Adicionar ou buscar"><Plus size={20} /><span>Adicionar</span><kbd><span>Ctrl K</span></kbd></button>
           {links.map(([to, label, Icon]) => (
-            <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => `${s.link} ${isActive ? s.active : ""} ${to === "/habitos" ? s.secondary_link : ""}`}><Icon size={19} /><span>{label}</span></NavLink>
+            <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => `${s.link} ${isActive ? s.active : ""} `}><Icon size={19} /><span>{label}</span></NavLink>
           ))}
           <NavLink to="/ajustes" className={({ isActive }) => `${s.link} ${isActive ? s.active : ""} ${s.secondary_link}`}><Settings size={19} /><span>Ajustes</span></NavLink>
         </nav>
@@ -53,6 +53,7 @@ export const Shell = ({ children }: { children: React.ReactNode }) => {
         </div>
         {children}
       </main>
+      <Who />
       <Palette open={open} close={() => setOpen(false)} />
       <Toaster theme={document.documentElement.classList.contains("dark") ? "dark" : "light"} position="top-center" richColors />
     </div>

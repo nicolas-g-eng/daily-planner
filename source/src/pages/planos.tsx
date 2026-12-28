@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { planner } from "../helpers/planner";
 import { usePlanner } from "../helpers/usePlanner";
+import { useMe, ownerOf, ownerOptions, personName, type Owner } from "../helpers/people";
 import { PlanList, extraFields } from "../components/PlanList";
 import { Calendar } from "../components/Calendar";
 import { Focus } from "../components/Focus";
@@ -12,7 +13,9 @@ import s from "../components/Shell.module.css";
 import c from "./planos.module.css";
 
 export default function Plans() {
-  const { data, error, save } = usePlanner();
+  const { data: full, error, save } = usePlanner();
+  const { me } = useMe();
+  const [picked, setWho] = useState<Owner | null>(null);
   const [params] = useSearchParams();
   const [horizon, setHorizon] = useState(params.get("h") ?? (params.get("dia") ? "week" : "focus"));
   const [ref, setRef] = useState(params.get("dia") ?? planner.today());
@@ -20,8 +23,12 @@ export default function Plans() {
   const [status, setStatus] = useState("");
   const [form, setForm] = useState<FormSpec>(null);
   if (error) return <div className={s.card}>{error.message}</div>;
-  if (!data) return <Skeleton style={{ height: "20rem" }} />;
+  if (!full) return <Skeleton style={{ height: "20rem" }} />;
 
+  const linked = full.plans.find((p) => p.id === params.get("plano"));
+  const who: Owner = picked ?? (linked ? ownerOf(linked) : me);
+  const data = { ...full, plans: full.plans.filter((p) => ownerOf(p) === who) };
+  const tabs: [Owner, string][] = [[me, "Meus"], [me === "a" ? "b" : "a", `De ${personName(full, me === "a" ? "b" : "a")}`], ["ab", "Do casal"]];
   const period = planner.range(horizon === "focus" ? "month" : horizon, ref);
   const inside = data.plans.filter((p) => p.due >= period.start && p.due <= period.end && (!area || p.area === area) && (!status || p.status === status));
   const own = inside.filter((p) => p.horizon === horizon);
@@ -39,6 +46,7 @@ export default function Plans() {
     title: "Novo plano ou meta",
     fields: [
       { name: "title", label: "O que você quer alcançar ou fazer" },
+      { name: "owner", label: "De quem é", type: "select", options: ownerOptions(full) },
       { name: "horizon", label: "Horizonte", type: "select", options: planner.horizons.map((h) => [h.id, h.label]) },
       { name: "due", label: "Até quando", type: "date" },
       { name: "area", label: "Área da vida", type: "select", options: planner.areas.map((a) => [a, a]) },
@@ -46,17 +54,18 @@ export default function Plans() {
       ...extraFields,
       { name: "notes", label: "Anotações", type: "textarea", optional: true },
     ],
-    initial: { horizon: horizon === "focus" ? "month" : horizon, due: period.end, area: area || "Pessoal", ...defaults },
+    initial: { owner: who, horizon: horizon === "focus" ? "month" : horizon, due: period.end, area: area || "Pessoal", ...defaults },
     onSubmit: (v) => save("plans", { ...v, goal: v.goal ?? 0, done: v.done ?? 0, repeat: v.repeat ?? "", status: "open", progress: 0 }),
   });
 
   return (
     <>
-      <title>Planos e metas | Daily Planner</title>
+      <title>Planos e metas | NK</title>
       <header className={s.head}>
         <div><h1 className={s.title}>Planos e metas</h1><span className={s.eyebrow}>Nada se apaga: você cumpre, remaneja ou marca como não cumprido.</span></div>
         <button className={`${s.btn} ${s.main_btn}`} onClick={() => create({})}><Plus size={16} /> Novo plano</button>
       </header>
+      <div className={c.who} role="group" aria-label="De quem são os planos">{tabs.map(([id, label]) => <button key={id} aria-pressed={who === id} className={who === id ? c.on : ""} onClick={() => setWho(id)}>{label}</button>)}</div>
       <div className={s.tools}>
         <button aria-pressed={horizon === "focus"} className={`${s.btn} ${horizon === "focus" ? s.on : ""}`} onClick={() => setHorizon("focus")}>Agora</button>
         {planner.horizons.map((h) => <button key={h.id} aria-pressed={horizon === h.id} className={`${s.btn} ${horizon === h.id ? s.on : ""}`} onClick={() => setHorizon(h.id)}>{h.label}</button>)}

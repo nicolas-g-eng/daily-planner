@@ -11,8 +11,14 @@ import c from "./finance.module.css";
 
 const types: [string, string][] = [["conta", "Conta"], ["dinheiro", "Dinheiro"], ["cartao", "Cartão de crédito"], ["investimento", "Investimento"]];
 
+import { ownerOptions, ownerOf, personName, useMe } from "../helpers/people";
+
 export default function Mais({ api }: { api: Api }) {
   const { data, save } = api;
+  const { me: device } = useMe();
+  // com o filtro numa pessoa, o que for criado aqui já nasce dela
+  const me = (() => { try { const f = sessionStorage.getItem("nk-fin"); return f && f !== "ab" ? f : device; } catch { return device; } })();
+  const whose: Field = { name: "owner", label: "De quem", type: "select", options: ownerOptions(data) };
   const [form, setForm] = useState<FormSpec>(null);
   const today = planner.today();
   const foreign = [...new Set(data.accounts.filter((a) => !a.archived && a.currency !== "BRL").map((a) => a.currency))];
@@ -21,7 +27,8 @@ export default function Mais({ api }: { api: Api }) {
 
   const newAccount = () => setForm({
     title: "Nova conta",
-    fields: [{ name: "name", label: "Nome" }, { name: "type", label: "Tipo", type: "select", options: types }, { name: "currency", label: "Moeda", type: "select", options: planner.currencies.map((x) => [x, x]) }, { name: "initial", label: "Saldo inicial", type: "money" }, { name: "rate", label: "Cotação em R$ (vazio = buscar a de hoje)", type: "money", optional: true }],
+    fields: [{ name: "name", label: "Nome" }, whose, { name: "type", label: "Tipo", type: "select", options: types }, { name: "currency", label: "Moeda", type: "select", options: planner.currencies.map((x) => [x, x]) }, { name: "initial", label: "Saldo inicial", type: "money" }, { name: "rate", label: "Cotação em R$ (vazio = buscar a de hoje)", type: "money", optional: true }],
+    initial: { owner: me, type: "conta", currency: "BRL" },
     onSubmit: async ({ rate, ...v }) => {
       const currency = String(v.currency);
       if (currency !== "BRL") {
@@ -32,7 +39,7 @@ export default function Mais({ api }: { api: Api }) {
       await save("accounts", { ...v, color: "#1fc16f", archived: false });
     },
   });
-  const goalFields: Field[] = [{ name: "kind", label: "Tipo", type: "select", options: [["goal", "Meta de economia"], ["i_owe", "Eu devo"], ["owed_me", "Me devem"]] }, { name: "name", label: "Nome ou pessoa" }, { name: "target", label: "Valor total", type: "money" }, { name: "current", label: "Já guardado ou pago", type: "money" }, { name: "due", label: "Prazo", type: "date", optional: true }, { name: "note", label: "Observação", optional: true }];
+  const goalFields: Field[] = [whose, { name: "kind", label: "Tipo", type: "select", options: [["goal", "Meta de economia"], ["i_owe", "Eu devo"], ["owed_me", "Me devem"]] }, { name: "name", label: "Nome ou pessoa" }, { name: "target", label: "Valor total", type: "money" }, { name: "current", label: "Já guardado ou pago", type: "money" }, { name: "due", label: "Prazo", type: "date", optional: true }, { name: "note", label: "Observação", optional: true }];
   const itemFields: Field[] = [{ name: "kind", label: "Lista", type: "select", options: [["shop", "Compras"], ["warranty", "Garantias"]] }, { name: "name", label: "O que é" }, { name: "price", label: "Preço", type: "money", optional: true }, { name: "until", label: "Garantia vai até", type: "date", optional: true }, { name: "note", label: "Observação", optional: true }, { name: "attachments", label: "Nota fiscal", type: "files", optional: true }];
   const goals = data.moneyGoals;
   const items = data.items.filter((i) => !i.archived && i.kind !== "wish" && i.kind !== "cenario");
@@ -43,20 +50,20 @@ export default function Mais({ api }: { api: Api }) {
         <h2>Contas e cartões<button className={s.btn} onClick={newAccount}>Nova conta</button></h2>
         {data.accounts.map((a) => { const b = planner.balance(data, a); return (
           <div key={a.id} className={c.item}>
-            <div className={`${c.body} ${a.archived ? c.off : ""}`}>{a.name}<div className={s.muted}>{types.find((t) => t[0] === a.type)?.[1]}{a.type === "cartao" && `, fatura vence dia ${a.dueDay ?? 10}`}</div></div>
+            <div className={`${c.body} ${a.archived ? c.off : ""}`}>{a.name}<div className={s.muted}>{personName(data, ownerOf(a))}, {types.find((t) => t[0] === a.type)?.[1]}{a.type === "cartao" && `, fatura vence dia ${a.dueDay ?? 10}`}</div></div>
             <span className={`${c.value} ${b < 0 ? s.bad : ""}`}>{planner.money(b, a.currency)}</span>
-            <button className={s.btn} onClick={() => simple("Editar conta", "accounts", [{ name: "name", label: "Nome" }, { name: "type", label: "Tipo", type: "select", options: types }, { name: "initial", label: "Saldo inicial", type: "money" }, { name: "dueDay", label: "Dia do vencimento (só cartão)", type: "number", optional: true }], a, a.id)}>Editar</button>
+            <button className={s.btn} onClick={() => simple("Editar conta", "accounts", [{ name: "name", label: "Nome" }, whose, { name: "type", label: "Tipo", type: "select", options: types }, { name: "initial", label: "Saldo inicial", type: "money" }, { name: "dueDay", label: "Dia do vencimento (só cartão)", type: "number", optional: true }], { ...a, owner: ownerOf(a) }, a.id)}>Editar</button>
             <button className={s.btn} onClick={() => run(save("accounts", { archived: !a.archived }, a.id))}>{a.archived ? "Reativar" : "Arquivar"}</button>
           </div>
         ); })}
       </section>
       <section className={s.card}>
-        <h2>Metas e dívidas<button className={s.btn} onClick={() => simple("Nova meta ou dívida", "moneyGoals", goalFields, {}, undefined, { closed: false })}>Adicionar</button></h2>
+        <h2>Metas e dívidas<button className={s.btn} onClick={() => simple("Nova meta ou dívida", "moneyGoals", goalFields, { owner: me, kind: "goal" }, undefined, { closed: false })}>Adicionar</button></h2>
         {!goals.length && <div className={s.empty}>Reserva de emergência, viagem, empréstimos.</div>}
         {goals.map((g) => (
           <div key={g.id} className={c.item}>
-            <div className={c.body}>{g.closed ? "✓ " : ""}{g.name}{g.target > 0 && <Meter value={g.current} max={g.target} over={false} />}<div className={s.muted}>{g.kind === "i_owe" ? "Devo" : g.kind === "owed_me" ? "Me devem" : "Guardar"}: {planner.money(g.current)}{g.target > 0 ? ` de ${planner.money(g.target)}` : ", sem valor-alvo definido"}{g.note && `. ${g.note}`}{g.due && `, até ${planner.br(g.due)}`}{g.kind === "goal" && g.due && g.due > today && !g.closed && ` (${planner.money(Math.max(0, g.target - g.current) / Math.max(1, Math.ceil((Date.parse(g.due) - Date.parse(today)) / (30.4 * 86_400_000))))} por mês)`}</div></div>
-            <button className={s.btn} onClick={() => simple("Atualizar", "moneyGoals", goalFields, g, g.id)}>Editar</button>
+            <div className={c.body}>{g.closed ? "✓ " : ""}{g.name} <span className={s.muted}>({personName(data, ownerOf(g))})</span>{g.target > 0 && <Meter value={g.current} max={g.target} over={false} />}<div className={s.muted}>{g.kind === "i_owe" ? "Devo" : g.kind === "owed_me" ? "Me devem" : "Guardar"}: {planner.money(g.current)}{g.target > 0 ? ` de ${planner.money(g.target)}` : ", sem valor-alvo definido"}{g.note && `. ${g.note}`}{g.due && `, até ${planner.br(g.due)}`}{g.kind === "goal" && g.due && g.due > today && !g.closed && ` (${planner.money(Math.max(0, g.target - g.current) / Math.max(1, Math.ceil((Date.parse(g.due) - Date.parse(today)) / (30.4 * 86_400_000))))} por mês)`}</div></div>
+            <button className={s.btn} onClick={() => simple("Atualizar", "moneyGoals", goalFields, { ...g, owner: ownerOf(g) }, g.id)}>Editar</button>
             <button className={s.btn} onClick={() => run(save("moneyGoals", { closed: !g.closed }, g.id))}>{g.closed ? "Reabrir" : "Concluir"}</button>
           </div>
         ))}

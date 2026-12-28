@@ -1,22 +1,22 @@
 export namespace planner {
   export type Attachment = { id: string; name: string; type: string; size: number };
   export type Rate = { id: string; rate: number; date: string };
-  export type Account = { dueDay: number | null; currency: string; id: string; name: string; type: string; initial: number; color: string; archived: boolean };
+  export type Account = { owner?: string; dueDay: number | null; currency: string; id: string; name: string; type: string; initial: number; color: string; archived: boolean };
   export type Category = { id: string; name: string; grp: string; nature: string; color: string; archived: boolean };
   export type Import = { id: string; accountId: string; file: string; added: number; matched: number; paid: number; records: string[]; links: string[]; planned: { id: string; nextDate: string; remaining: number | null; active: boolean }[]; undone: boolean; createdAt: string };
   export type Rec = { neutral: boolean; bankRef: string; rate: number | null; attachments: Attachment[]; id: string; accountId: string; categoryId: string | null; amount: number; date: string; payee: string; note: string; labels: string[]; transferId: string | null; source: string; voided: boolean };
-  export type Budget = { id: string; name: string; period: string; amount: number; categoryIds: string[]; accountIds: string[]; labels: string[]; archived: boolean };
+  export type Budget = { owner?: string; id: string; name: string; period: string; amount: number; categoryIds: string[]; accountIds: string[]; labels: string[]; archived: boolean };
   export type Planned = { note: string; check: boolean; id: string; name: string; amount: number; accountId: string | null; categoryId: string | null; nextDate: string; frequency: string; remaining: number | null; active: boolean };
-  export type MoneyGoal = { id: string; kind: string; name: string; target: number; current: number; due: string | null; note: string; closed: boolean };
-  export type Plan = { repeat: string; priority: string; time: string; goal: number; done: number; unit: string; nextId: string; id: string; parentId: string | null; title: string; horizon: string; due: string; area: string; status: string; progress: number; notes: string; reschedules: number; createdAt: string };
+  export type MoneyGoal = { owner?: string; id: string; kind: string; name: string; target: number; current: number; due: string | null; note: string; closed: boolean };
+  export type Plan = { owner?: string; repeat: string; priority: string; time: string; goal: number; done: number; unit: string; nextId: string; id: string; parentId: string | null; title: string; horizon: string; due: string; area: string; status: string; progress: number; notes: string; reschedules: number; createdAt: string };
   export type PlanLog = { planId: string; at: string; event: string };
   export type MapNode = { id: string; parent: string | null; x: number; y: number; text: string; kind: string; status: string; note: string; discarded: boolean; collapsed: boolean; chance: number | null; planId: string | null };
   export type MapLink = { from: string; to: string };
   export type LifeMap = { id: string; title: string; nodes: MapNode[]; links: MapLink[]; archived: boolean; updatedAt: string };
-  export type Habit = { id: string; name: string; archived: boolean };
+  export type Habit = { owner?: string; id: string; name: string; archived: boolean };
   export type Review = { horizon: string; period: string; good: string; improve: string; next: string; wheel: Record<string, number> };
   export type Item = { id: string; kind: string; name: string; note: string; price: number; until: string | null; done: boolean; archived: boolean; attachments: Attachment[]; createdAt: string };
-  export type Prefs = { cushion: number; gross?: number; margin?: number; saved?: number };
+  export type Prefs = { nameA?: string; nameB?: string; cushion: number; gross?: number; margin?: number; saved?: number };
   export type Data = { items: Item[]; prefs: Prefs;
     accounts: Account[]; categories: Category[]; records: Rec[]; budgets: Budget[]; planned: Planned[]; moneyGoals: MoneyGoal[];
     plans: Plan[]; planLog: PlanLog[]; maps: LifeMap[]; imports: Import[]; rates: Rate[]; habits: Habit[]; habitLogs: { habitId: string; day: string }[]; reviews: Review[];

@@ -18,7 +18,11 @@ export const Focus = ({ data, check, addStep }: { data: planner.Data; check: (p:
   const pillars = inYear.filter((p) => !inYear.some((x) => x.id === p.parentId)).sort((a, b) => a.title.localeCompare(b.title, "pt-BR", { numeric: true }));
   const late = data.plans.filter((p) => p.status === "open" && p.due < today).sort((a, b) => a.due.localeCompare(b.due));
 
-  if (!pillars.length && !late.length) return <div className={s.card}><div className={s.empty}>Crie uma meta do ano e desdobre em passos para ela aparecer aqui.</div></div>;
+  // metas abertas que ainda não têm passos nem fazem parte de outra
+  const inside = new Set(pillars.flatMap((p) => [p.id, ...tree(p.id).map((x) => x.id)]));
+  const loose = data.plans.filter((p) => p.status === "open" && p.due >= today && !inside.has(p.id) && !data.plans.some((x) => x.id === p.parentId) && (!year || p.due <= `${year}-12-31`)).sort((a, b) => a.due.localeCompare(b.due));
+
+  if (!pillars.length && !late.length && !loose.length) return <div className={s.card}><div className={s.empty}>Nenhuma meta aqui ainda. Toque em Novo plano para criar a primeira.</div></div>;
   return (
     <div className={f.list}>
       {pillars.map((p) => {
@@ -51,6 +55,7 @@ export const Focus = ({ data, check, addStep }: { data: planner.Data; check: (p:
           </section>
         );
       })}
+      {loose.length > 0 && <section className={s.card}><h2>{pillars.length ? "Outras metas" : "Metas"}</h2><PlanList plans={loose} compact /></section>}
       {late.length > 0 && <section className={s.card}><h2>Ficou para trás</h2><p className={s.muted}>Marque o que você fez. Toque no plano para mudar a data.</p><PlanList plans={late} compact /></section>}
     </div>
   );

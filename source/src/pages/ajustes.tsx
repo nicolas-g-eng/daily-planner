@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { usePlanner } from "../helpers/usePlanner";
+import { useMe, setMe, personName } from "../helpers/people";
 import { backup, connect, disconnect, fromFile, importOps, restoreFiles, sync } from "../lib/store";
 import { toggleTheme } from "../lib/theme";
 import { installer } from "../lib/install";
@@ -9,7 +10,8 @@ import s from "../components/Shell.module.css";
 import c from "./ajustes.module.css";
 
 export default function Settings() {
-  const { status, remote } = usePlanner();
+  const { status, remote, data } = usePlanner();
+  const { me } = useMe();
   const [repo, setRepo] = useState("nicolas-g-eng/daily-planner-dados");
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
@@ -44,9 +46,13 @@ export default function Settings() {
 
   return (
     <>
-      <title>Ajustes | Daily Planner</title>
+      <title>Ajustes | NK</title>
       <header className={s.head}><h1 className={s.title}>Ajustes</h1></header>
       <div className={s.grid}>
+        <section className={s.card}>
+          <h2>Quem usa este aparelho</h2>
+          <div className={s.tools}>{(["a", "b"] as const).map((p) => <button key={p} aria-pressed={me === p} className={`${s.btn} ${me === p ? s.on : ""}`} onClick={() => setMe(p)}>{personName(data, p)}</button>)}</div>
+        </section>
         <section className={s.card}>
           <h2>Sincronizar aparelhos</h2>
           <p className={s.muted}>Seus dados ficam num repositório privado do seu GitHub. É por ele que o celular, o computador e o Claude enxergam as mesmas informações.</p>

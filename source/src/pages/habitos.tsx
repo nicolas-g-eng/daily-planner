@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { planner } from "../helpers/planner";
 import { usePlanner } from "../helpers/usePlanner";
+import { useMe, ownerOf } from "../helpers/people";
 import { Skeleton } from "../components/Skeleton";
 import s from "../components/Shell.module.css";
 import h from "./habitos.module.css";
@@ -9,6 +10,7 @@ const questions = [["good", "O que deu certo?"], ["improve", "O que não deu e p
 
 export default function Habits() {
   const { data, error, act, save } = usePlanner();
+  const { me } = useMe();
   const [name, setName] = useState("");
   const [horizon, setHorizon] = useState("week");
   if (error) return <div className={s.card}>{error.message}</div>;
@@ -16,7 +18,9 @@ export default function Habits() {
   const today = planner.today();
   const days = Array.from({ length: 14 }, (_, i) => planner.addDays(today, i - 13));
   const period = planner.range(horizon, today).start;
-  const saved = data.reviews.find((r) => r.horizon === horizon && r.period === period);
+  // cada um tem a sua revisão; a primeira pessoa continua com a chave antiga
+  const key = me === "a" ? period : `${period}|${me}`;
+  const saved = data.reviews.find((r) => r.horizon === horizon && r.period === key);
   const streak = (id: string) => {
     const set = new Set(data.habitLogs.filter((l) => l.habitId === id).map((l) => l.day));
     let d = set.has(today) ? today : planner.addDays(today, -1);
@@ -28,16 +32,16 @@ export default function Habits() {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const wheel = Object.fromEntries(planner.areas.map((a) => [a, Number(f.get(a))]));
-    void act({ op: "review", horizon, period, good: String(f.get("good")), improve: String(f.get("improve")), next: String(f.get("next")), wheel }).catch(() => {});
+    void act({ op: "review", horizon, period: key, good: String(f.get("good")), improve: String(f.get("improve")), next: String(f.get("next")), wheel }).catch(() => {});
   };
   return (
     <>
-      <title>Hábitos e revisão | Daily Planner</title>
+      <title>Hábitos e revisão | NK</title>
       <header className={s.head}><h1 className={s.title}>Hábitos e revisão</h1></header>
       <section className={s.card}>
         <h2>Últimos 14 dias</h2>
         <div className={h.scroll}>
-          {data.habits.filter((x) => !x.archived).map((x) => (
+          {data.habits.filter((x) => !x.archived && ownerOf(x) === me).map((x) => (
             <div key={x.id} className={h.line}>
               <div className={h.name}>{x.name}<div className={s.muted}>sequência: {streak(x.id)}</div></div>
               {days.map((d) => {
@@ -48,7 +52,7 @@ export default function Habits() {
             </div>
           ))}
         </div>
-        <form className={s.tools} onSubmit={(e) => { e.preventDefault(); if (name.trim()) void save("habits", { name: name.trim(), archived: false }).then(() => setName("")).catch(() => {}); }}>
+        <form className={s.tools} onSubmit={(e) => { e.preventDefault(); if (name.trim()) void save("habits", { name: name.trim(), archived: false, owner: me }).then(() => setName("")).catch(() => {}); }}>
           <input className={`${s.field} ${s.grow}`} value={name} onChange={(e) => setName(e.target.value)} placeholder="Novo hábito (ex.: ler 20 minutos)" aria-label="Novo hábito" />
           <button className={s.btn}>Adicionar</button>
         </form>

@@ -8,7 +8,13 @@ import c from "./finance.module.css";
 
 const periods: [string, string][] = [["week", "por semana"], ["month", "por mês"], ["year", "por ano"]];
 
+import { ownerOptions, ownerOf, useMe } from "../helpers/people";
+import { usePlanner } from "../helpers/usePlanner";
+
 export default function Envelopes({ api }: { api: Api }) {
+  const { me } = useMe();
+  // o recorte por pessoa limita as contas só para a soma; a edição parte do envelope como foi salvo
+  const all = usePlanner().data;
   const { data, save } = api;
   const [form, setForm] = useState<FormSpec>(null);
   const today = planner.today();
@@ -16,7 +22,7 @@ export default function Envelopes({ api }: { api: Api }) {
   const month = list.filter((b) => b.period === "month");
   const total = month.reduce((t, b) => t + b.amount, 0);
   const used = month.reduce((t, b) => t + planner.spent(data, b), 0);
-  const fields: Field[] = [
+  const fields: Field[] = [{ name: "owner", label: "De quem", type: "select", options: ownerOptions(data) },
     { name: "name", label: "Nome" },
     { name: "amount", label: "Quanto separar", type: "money" },
     { name: "period", label: "Período", type: "select", options: periods },
@@ -27,7 +33,7 @@ export default function Envelopes({ api }: { api: Api }) {
   const edit = (b?: planner.Budget) => setForm({
     title: b ? "Editar envelope" : "Novo envelope",
     fields,
-    initial: b ? { ...b, labels: b.labels.join(", ") } : { period: "month" },
+    initial: b ? { ...b, owner: ownerOf(b), accountIds: all?.budgets.find((x) => x.id === b.id)?.accountIds ?? [], labels: b.labels.join(", ") } : { period: "month", owner: me },
     onSubmit: ({ labels, ...v }) => save("budgets", { ...v, labels: String(labels).split(",").map((x) => x.trim()).filter(Boolean), archived: false }, b?.id),
   });
 

@@ -7,6 +7,7 @@ import { CatDot } from "./Money";
 import { planner } from "../helpers/planner";
 import { type Api, catName, catOptions, accOptions, run } from "../lib/forms";
 import s from "./Shell.module.css";
+import { useMe, ownerOf, accountOwner, personName } from "../helpers/people";
 import r from "./RecordSheet.module.css";
 
 export type Kind = "out" | "in" | "transfer";
@@ -17,8 +18,13 @@ const Body = ({ api, entry, close }: { api: Api; entry: NonNullable<Entry>; clos
   const { data, save, act } = api;
   const rec = entry.record;
   const preset = entry.preset ?? {};
-  const accounts = accOptions(data);
-  const main = data.accounts.find((a) => !a.archived && /ita[uú]/i.test(a.name) && a.type !== "cartao")?.id ?? accounts[0]?.[0] ?? "";
+  const { me } = useMe();
+  // as contas de quem está usando aparecem primeiro; quando há contas das duas pessoas, o botão diz de quem é
+  const list = accOptions(data).sort((a, b) => Number(accountOwner(data, b[0]) === me) - Number(accountOwner(data, a[0]) === me));
+  const shared = new Set(data.accounts.filter((a) => !a.archived).map(ownerOf)).size > 1;
+  const accounts = list.map(([id, name]): [string, string] => [id, shared && accountOwner(data, id) !== me && !name.includes(personName(data, accountOwner(data, id))) ? `${name} (${personName(data, accountOwner(data, id))})` : name]);
+  const own = data.accounts.filter((a) => !a.archived && ownerOf(a) === me);
+  const main = own.find((a) => /ita[uú]/i.test(a.name) && a.type !== "cartao")?.id ?? own[0]?.id ?? accounts[0]?.[0] ?? "";
   const today = planner.today();
   const yesterday = planner.addDays(today, -1);
   const [kind, setKind] = useState<Kind>(entry.kind ?? (rec ? (rec.amount < 0 ? "out" : "in") : preset.kind ?? "out"));
