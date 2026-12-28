@@ -4,6 +4,7 @@ import { planner } from "../helpers/planner";
 import { usePlanner } from "../helpers/usePlanner";
 import { PlanList, extraFields } from "../components/PlanList";
 import { Calendar } from "../components/Calendar";
+import { Focus } from "../components/Focus";
 import { useSearchParams } from "react-router";
 import { FormDialog, type FormSpec } from "../components/FormDialog";
 import { Skeleton } from "../components/Skeleton";
@@ -13,7 +14,7 @@ import c from "./planos.module.css";
 export default function Plans() {
   const { data, error, save } = usePlanner();
   const [params] = useSearchParams();
-  const [horizon, setHorizon] = useState(params.get("h") ?? "week");
+  const [horizon, setHorizon] = useState(params.get("h") ?? (params.get("dia") ? "week" : "focus"));
   const [ref, setRef] = useState(params.get("dia") ?? planner.today());
   const [area, setArea] = useState("");
   const [status, setStatus] = useState("");
@@ -21,7 +22,7 @@ export default function Plans() {
   if (error) return <div className={s.card}>{error.message}</div>;
   if (!data) return <Skeleton style={{ height: "20rem" }} />;
 
-  const period = planner.range(horizon, ref);
+  const period = planner.range(horizon === "focus" ? "month" : horizon, ref);
   const inside = data.plans.filter((p) => p.due >= period.start && p.due <= period.end && (!area || p.area === area) && (!status || p.status === status));
   const own = inside.filter((p) => p.horizon === horizon);
   const smaller = inside.filter((p) => p.horizon !== horizon && planner.horizons.findIndex((h) => h.id === p.horizon) < planner.horizons.findIndex((h) => h.id === horizon));
@@ -45,7 +46,7 @@ export default function Plans() {
       ...extraFields,
       { name: "notes", label: "Anotações", type: "textarea", optional: true },
     ],
-    initial: { horizon, due: period.end, area: area || "Pessoal", ...defaults },
+    initial: { horizon: horizon === "focus" ? "month" : horizon, due: period.end, area: area || "Pessoal", ...defaults },
     onSubmit: (v) => save("plans", { ...v, goal: v.goal ?? 0, done: v.done ?? 0, repeat: v.repeat ?? "", status: "open", progress: 0 }),
   });
 
@@ -57,10 +58,14 @@ export default function Plans() {
         <button className={`${s.btn} ${s.main_btn}`} onClick={() => create({})}><Plus size={16} /> Novo plano</button>
       </header>
       <div className={s.tools}>
+        <button aria-pressed={horizon === "focus"} className={`${s.btn} ${horizon === "focus" ? s.on : ""}`} onClick={() => setHorizon("focus")}>Agora</button>
         {planner.horizons.map((h) => <button key={h.id} aria-pressed={horizon === h.id} className={`${s.btn} ${horizon === h.id ? s.on : ""}`} onClick={() => setHorizon(h.id)}>{h.label}</button>)}
-        <select className={s.field} value={area} onChange={(e) => setArea(e.target.value)} aria-label="Filtrar por área"><option value="">Todas as áreas</option>{planner.areas.map((a) => <option key={a}>{a}</option>)}</select>
-        <select className={s.field} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filtrar por situação"><option value="">Todas as situações</option><option value="open">Em aberto</option><option value="done">✓ Cumpridos</option><option value="failed">✗ Não cumpridos</option></select>
+        {horizon !== "focus" && <><select className={s.field} value={area} onChange={(e) => setArea(e.target.value)} aria-label="Filtrar por área"><option value="">Todas as áreas</option>{planner.areas.map((a) => <option key={a}>{a}</option>)}</select>
+        <select className={s.field} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filtrar por situação"><option value="">Todas as situações</option><option value="open">Em aberto</option><option value="done">✓ Cumpridos</option><option value="failed">✗ Não cumpridos</option></select></>}
       </div>
+      {horizon === "focus" ? (
+        <Focus data={data} check={(p) => void save("plans", { status: "done" }, p.id).catch(() => {})} addStep={(p) => create({ parentId: p.id, horizon: "month", due: planner.range("month", planner.today()).end, area: p.area })} />
+      ) : (<>
       <div className={c.nav}>
         <button className={s.icon} aria-label="Período anterior" onClick={() => setRef(planner.step(ref, horizon, -1))}><ChevronLeft /></button>
         <b>{period.label}</b>
@@ -93,6 +98,7 @@ export default function Plans() {
         {(!groups.length || own.some((p) => !grouped.has(p.id))) && <section className={s.card}><h2>{groups.length ? "Outras metas" : "Metas deste período"}</h2><PlanList plans={own.filter((p) => !grouped.has(p.id))} /></section>}
         {horizon !== "day" && (!groups.length || smaller.some((p) => !grouped.has(p.id))) && <section className={s.card}><h2>Passos menores dentro dele</h2><PlanList plans={smaller.filter((p) => !grouped.has(p.id))} empty="Sem passos menores neste período." /></section>}
       </div>
+      </>)}
       <FormDialog spec={form} close={() => setForm(null)} />
     </>
   );
