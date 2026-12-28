@@ -60,8 +60,9 @@ export function build(ops: Iterable<Op>): planner.Data {
     accounts: all("accounts"), categories: all<planner.Category>("categories").sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
     records: all<any>("records").sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
     budgets: all("budgets"), planned: all<planner.Planned>("planned").sort((a, b) => a.nextDate.localeCompare(b.nextDate)),
-    moneyGoals: all("moneyGoals"),
-    plans: all<planner.Plan>("plans").sort((a, b) => a.due.localeCompare(b.due) || a.createdAt.localeCompare(b.createdAt)),
+    // arquivado some de todas as telas, mas continua guardado no histórico
+    moneyGoals: all<any>("moneyGoals").filter((g) => !g.archived),
+    plans: all<planner.Plan & { archived?: boolean }>("plans").filter((p) => !p.archived).sort((a, b) => a.due.localeCompare(b.due) || a.createdAt.localeCompare(b.createdAt)),
     planLog,
     maps: all<any>("maps").map((m) => ({
       ...m,
