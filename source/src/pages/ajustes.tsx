@@ -1,3 +1,5 @@
+import { PhotoField } from "../components/Photo";
+import { Avatar } from "../components/Couple";
 import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { usePlanner } from "../helpers/usePlanner";
@@ -84,6 +86,28 @@ export default function Settings() {
           {choice("Valores em dinheiro", cfg.hide, [[false, "Visíveis"], [true, "Ocultos"]], (hide) => setConfig({ hide }))}
           <p className={s.muted}>Aparência e telas valem só para este aparelho.</p>
         </section>
+        {data && <section className={s.card}>
+          <h2>Avatar e cor de cada um</h2>
+          {(["a", "b"] as const).map((p) => {
+            const colorKey = p === "a" ? "colorA" : "colorB", key = p === "a" ? "avatarA" : "avatarB";
+            const now = data.prefs[key] ?? "";
+            return (
+              <div key={p} className={c.form} style={{ marginBottom: "var(--spacing-4)" }}>
+                <b style={{ display: "flex", alignItems: "center", gap: 8 }}><Avatar who={p} size={40} />{personName(data, p)}</b>
+                <div className={s.tools} role="group" aria-label={`Avatar de ${personName(data, p)}`}>
+                  <button type="button" aria-pressed={!now} className={`${s.btn} ${!now ? s.on : ""}`} onClick={() => keep({ [key]: "" })}>Inicial</button>
+                  {["😀", "😎", "🥰", "🦊", "🐱", "🐶", "🐼", "🦋", "🌻", "🌙", "⭐", "❤️", "🚗", "🎮", "🎨", "⚙️"].map((e) => <button type="button" key={e} aria-pressed={now === e} className={`${s.btn} ${now === e ? s.on : ""}`} onClick={() => keep({ [key]: e })}>{e}</button>)}
+                  <input className={s.field} style={{ width: "9rem" }} aria-label="Outro emoji" placeholder="outro emoji" maxLength={8} onChange={(e) => { const v = e.target.value.trim(); if (v) keep({ [key]: v }); }} />
+                </div>
+                <PhotoField preview={false} label="Usar uma foto" value={now.startsWith("data:") ? now : ""} onChange={(v) => keep({ [key]: v })} />
+                <div className={s.tools} role="group" aria-label={`Cor de ${personName(data, p)}`}>
+                  {[["#35d083", "verde"], ["#a996ff", "lilás"], ["#4ea8ff", "azul"], ["#ffb020", "amarelo"], ["#ff6b9a", "rosa"], ["#ff7a45", "laranja"], ["#22d3ee", "ciano"], ["#e5e7eb", "branco"]].map(([v, n]) => <button type="button" key={v} aria-label={n} title={n} aria-pressed={data.prefs[colorKey] === v} onClick={() => keep({ [colorKey]: v })} style={{ width: 34, height: 34, borderRadius: "50%", background: v, border: data.prefs[colorKey] === v ? "3px solid var(--foreground)" : "1px solid var(--border)", cursor: "pointer" }} />)}
+                  <input type="color" aria-label="Outra cor" value={data.prefs[colorKey] || (p === "a" ? "#35d083" : "#a996ff")} onChange={(e) => keep({ [colorKey]: e.target.value })} />
+                </div>
+              </div>
+            );
+          })}
+        </section>}
         {data && <section className={s.card}>
           <h2>Nós dois</h2>
           <form key={`${data.prefs.nameA}|${data.prefs.nameB}|${data.prefs.cushion}`} className={c.form} onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); keep({ nameA: String(f.get("a")).trim(), nameB: String(f.get("b")).trim(), cushion: Number(String(f.get("cushion")).replace(/\./g, "").replace(",", ".")) || 0 }); }}>

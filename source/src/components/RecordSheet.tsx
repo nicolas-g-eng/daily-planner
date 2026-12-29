@@ -188,7 +188,7 @@ const Body = ({ api, entry, close }: { api: Api; entry: NonNullable<Entry>; clos
       )}
 
       <div className={r.foot}>
-        {rec && <button type="button" className={s.btn} onClick={() => { run(save("records", { voided: !rec.voided }, rec.id)); toast.success(rec.voided ? "Restaurado." : "Anulado. Dá para restaurar no extrato."); close(); }}>{rec.voided ? "Restaurar" : "Anular"}</button>}
+        {rec && <button type="button" className={s.btn} onClick={() => { run(save("records", { voided: !rec.voided }, rec.id)); close(); }}>{rec.voided ? "Restaurar" : "Excluir"}</button>}
         {rec && <button type="button" className={s.btn} onClick={() => { if (!(total() > 0)) return; save("records", { owner: by, accountId: account, categoryId: category || null, amount: kind === "out" ? -total() : total(), date: today, payee, note, neutral, attachments: [], labels: rec.labels, voided: false }).then(() => { toast.success("Repetido com a data de hoje."); close(); }).catch(() => {}); }}>Repetir hoje</button>}
         {!rec && <button type="button" className={s.btn} disabled={busy} onClick={(e) => void submit(e, true)}>Salvar e outro</button>}
         <button className={`${s.btn} ${s.main_btn} ${r.save}`} disabled={busy}>{busy ? "Salvando..." : "Salvar"}</button>

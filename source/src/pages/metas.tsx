@@ -1,5 +1,6 @@
 /* Metas e compras: de quem é, quanto falta, quanto guardar por mês e quando dá. */
 import React, { useEffect, useState } from "react";
+import { Pic } from "../components/Photo";
 import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { Plus } from "lucide-react";
@@ -106,10 +107,12 @@ export default function Goals() {
     { name: "priority", label: "Prioridade", type: "select", options: priorities, more: true },
     { name: "link", label: "Link da loja ou anúncio", more: true },
     { name: "note", label: "Observação", type: "textarea", more: true },
+    { name: "image", label: "Foto", type: "image", optional: true },
   ];
   const edit = (g?: planner.MoneyGoal) => setForm({
     title: g ? "Editar" : "Nova meta ou compra",
     fields: fields(),
+    remove: g ? () => save("moneyGoals", { archived: true }, g.id) : undefined,
     again: !g,
     info: (v) => answer(v, g),
     initial: g ? { ...g, owner: ownerOf(g), priority: g.priority ?? "normal" } : { kind: type || "buy", owner: who === "all" ? me : who, priority: "normal" },
@@ -138,6 +141,7 @@ export default function Goals() {
     const owner = ownerOf(g);
     return (
       <article key={g.id} className={`${s.card} ${c.goal} ${c[owner]}`}>
+        <Pic src={g.image} />
         <button type="button" className={c.top} onClick={() => edit(g)}>
           <Faces who={owner} size={30} />
           <span><b>{g.name}</b><small>{g.kind === "buy" ? "Compra" : "Juntar"}, {owner === "ab" ? "do casal" : `de ${personName(data, owner)}`}{g.priority === "high" ? ", prioridade alta" : g.priority === "low" ? ", quando der" : ""}{g.due ? `, até ${monthOf(g.due)}` : ""}</small></span>
@@ -158,7 +162,7 @@ export default function Goals() {
           <button className={s.btn} onClick={() => edit(g)}>Editar</button>
           <button className={s.btn} onClick={() => finish(g)}>{g.closed ? "Reabrir" : g.kind === "buy" ? "Comprei" : "Concluir"}</button>
           {g.link && /^https?:/i.test(g.link) && <a className={s.btn} href={g.link} target="_blank" rel="noreferrer">Ver</a>}
-          <button className={s.btn} onClick={() => confirm(`Tirar "${g.name}" da lista?`) && run(save("moneyGoals", { archived: true }, g.id))}>Tirar</button>
+          <button className={s.btn} onClick={() => run(save("moneyGoals", { archived: true }, g.id))}>Excluir</button>
         </div>
       </article>
     );

@@ -6,6 +6,8 @@ import { type Api, run, plannedForm, payForm, transferForm, frequencies } from "
 import s from "../components/Shell.module.css";
 import c from "./finance.module.css";
 import Receber from "./Receber";
+import { Pic } from "../components/Photo";
+import pc from "../components/Photo.module.css";
 import { Bars } from "../components/Charts";
 
 const monthShort = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -66,13 +68,13 @@ export default function Pagar({ api }: { api: Api }) {
         <select className={s.field} value={account} onChange={(e) => setAccount(e.target.value)} aria-label="Conta"><option value="">Todas as contas</option>{data.accounts.filter((a) => !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
       </div>
       <div className={s.stats}>
-        <div><span className={s.eyebrow}>A pagar no período</span><b className={s.big}>{planner.money(toPay)}</b></div>
+        <div><span className={s.eyebrow}>A pagar no período</span><b className={`${s.big} ${toPay ? s.bad : ""}`}>{planner.money(toPay ? -toPay : 0)}</b></div>
         <div><span className={s.eyebrow}>A receber no período</span><b className={`${s.big} ${s.good}`}>{planner.money(toGet)}</b></div>
         <div><span className={s.eyebrow}>Resultado</span><b className={`${s.big} ${toGet - toPay < 0 ? s.bad : ""}`}>{planner.money(toGet - toPay)}</b></div>
       </div>
       <section className={s.card} style={{ marginBottom: "var(--spacing-4)" }}>
         <h2>Próximos 6 meses</h2>
-        <Bars labels={ahead.map((m) => monthShort[Number(m.start.slice(5, 7)) - 1])} series={[{ name: "A receber", values: ahead.map((m) => inMonth(m, 1)) }, { name: "A pagar", values: ahead.map((m) => inMonth(m, -1)) }]} />
+        <Bars labels={ahead.map((m) => monthShort[Number(m.start.slice(5, 7)) - 1])} series={[{ name: "A receber", color: "var(--success)", values: ahead.map((m) => inMonth(m, 1)) }, { name: "A pagar", color: "var(--error)", values: ahead.map((m) => inMonth(m, -1)) }]} />
       </section>
       <div className={s.flow}>
         <Receber api={api} />
@@ -81,12 +83,12 @@ export default function Pagar({ api }: { api: Api }) {
           {!dues.some((d) => d.amount < 0) && <div className={s.empty}>Nada vencendo. Cadastre suas contas fixas e parcelas.</div>}
           {groups.filter(([, list]) => list.length).map(([title, list]) => (
             <div key={title}>
-              <h3 className={c.day}><span>{title}</span><span>{planner.money(-list.reduce((t, d) => t + Math.min(0, d.brl), 0))} a pagar</span></h3>
+              <h3 className={c.day}><span>{title}</span><span className={s.bad}>{planner.money(list.reduce((t, d) => t + Math.min(0, d.brl), 0))} a pagar</span></h3>
               {list.map((d, i) => (
                 <div key={i} className={`${c.item} ${d.plan ? c.tap : ""}`} onClick={(e) => { if (d.plan && !(e.target as HTMLElement).closest("button, a")) setForm(plannedForm(api, d.plan)); }}>
                   <Lead data={data} due={d} />
                   <div className={c.body}>{d.name}<div className={s.muted}>{when(d.date)} · {d.date < today ? <span className={c.late}>⚠ atrasada</span> : dueHint(data, d)}{d.plan?.check && " · confirmar valor"}</div></div>
-                  <span className={`${c.value} ${d.amount > 0 ? s.good : ""}`}>{d.amount > 0 ? "+" : ""}{planner.money(d.amount, d.card?.currency ?? planner.currencyOf(data, d.plan?.accountId ?? null))}</span>
+                  <span className={`${c.value} ${d.amount > 0 ? s.good : s.bad}`}>{d.amount > 0 ? "+" : ""}{planner.money(d.amount, d.card?.currency ?? planner.currencyOf(data, d.plan?.accountId ?? null))}</span>
                   <Settle api={api} due={d} open={setForm} />
                 </div>
               ))}
@@ -100,13 +102,14 @@ export default function Pagar({ api }: { api: Api }) {
               <h3 className={c.day}><span>{title as string}</span><span>{planner.money(Math.abs(sum(list as planner.Planned[])))} por mês</span></h3>
               {(list as planner.Planned[]).map((p) => (
                 <div key={p.id} className={`${c.rep} ${c.tap}`} onClick={(e) => { if (!(e.target as HTMLElement).closest("button, a")) setForm(plannedForm(api, p)); }}>
+                  <Pic src={p.image} className={pc.small} />
                   <div className={c.body}>{p.name}<div className={s.muted}>{describe(p)}</div></div>
-                  <span className={c.value}>{planner.money(Math.abs(p.amount), planner.currencyOf(data, p.accountId))}</span>
+                  <span className={`${c.value} ${p.amount < 0 ? s.bad : s.good}`}>{planner.money(p.amount, planner.currencyOf(data, p.accountId))}</span>
                   {p.check && <div className={c.late} style={{ gridColumn: "1 / -1", fontWeight: 500 }}>Confirmar: {p.note}</div>}
                   <div className={c.actions}>
                     {p.check && <button className={`${s.btn} ${c.small}`} onClick={() => run(save("planned", { check: false }, p.id))}>Está certo</button>}
                     <button className={`${s.btn} ${c.small}`} onClick={() => setForm(plannedForm(api, p))}>Editar</button>
-                    <button className={`${s.btn} ${c.small}`} onClick={() => confirm(`Encerrar "${p.name}"? Ela sai das previsões; o histórico fica.`) && run(save("planned", { active: false }, p.id))}>Encerrar</button>
+                    <button className={`${s.btn} ${c.small}`} onClick={() => run(save("planned", { active: false }, p.id))}>Excluir</button>
                   </div>
                 </div>
               ))}

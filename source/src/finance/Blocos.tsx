@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { planner } from "../helpers/planner";
+import { Pic } from "../components/Photo";
 import { Meter, Bars } from "../components/Charts";
 import { FormDialog, type FormSpec } from "../components/FormDialog";
 import { RecordSheet, type Entry } from "../components/RecordSheet";
@@ -18,7 +19,7 @@ const Lines = ({ list, empty }: { list: Line[]; empty: string }) => (
   <details className={b.lines}>
     <summary>Ver o que entrou e saiu ({list.length})</summary>
     {!list.length && <p className={s.muted}>{empty}</p>}
-    {list.slice(0, 30).map((x, i) => <div key={i}><span>{short(x.date)} {x.name}</span><b className={x.value > 0 ? s.good : ""}>{x.value > 0 ? "+" : "−"}{planner.money(Math.abs(x.value))}</b></div>)}
+    {list.slice(0, 30).map((x, i) => <div key={i}><span>{short(x.date)} {x.name}</span><b className={x.value > 0 ? s.good : s.bad}>{x.value > 0 ? "+" : "−"}{planner.money(Math.abs(x.value))}</b></div>)}
   </details>
 );
 
@@ -55,7 +56,7 @@ export default function Blocos({ api }: { api: Api }) {
   const next = at(1), later = at(2);
 
   const months = Array.from({ length: 6 }, (_, i) => planner.range("month", planner.addMonths(month.start, i - 5)));
-  const byPerson = (["a", "b"] as const).map((p) => ({ name: personName(data, p), flows: months.map((m) => planner.flow(scope(data, p), m.start, m.end)) }));
+  const byPerson = (["a", "b"] as const).map((p) => ({ name: personName(data, p), color: `var(--person-${p})`, flows: months.map((m) => planner.flow(scope(data, p), m.start, m.end)) }));
   const monthName = (iso: string) => ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(iso.slice(5, 7)) - 1];
 
   const move = (g: planner.MoneyGoal, sign: 1 | -1) => setForm({
@@ -75,8 +76,10 @@ export default function Blocos({ api }: { api: Api }) {
       { name: "name", label: "Para quê?", suggest: ["Reserva de emergência", "Manutenção do carro", "Viagem", "Presentes"].map((label) => ({ label })) },
       { name: "perMonth", label: "Quanto guardar todo mês?", type: "money" },
       { name: "target", label: "Quanto quer juntar no total?", type: "money" },
+      { name: "image", label: "Foto", type: "image", optional: true },
     ],
     initial: g ? { ...g } : {},
+    remove: g ? () => save("moneyGoals", { archived: true }, g.id) : undefined,
     onSubmit: (v) => save("moneyGoals", g ? v : { ...v, kind: "goal", current: 0, owner: "ab", closed: false }, g?.id),
   });
   const limit = (x?: planner.Budget) => setForm({
@@ -85,8 +88,10 @@ export default function Blocos({ api }: { api: Api }) {
       { name: "name", label: "Nome" },
       { name: "amount", label: "Quanto separar por mês?", type: "money" },
       ...(x ? [] : [{ name: "categoryIds", label: "Que gastos contam?", type: "multi" as const, options: data.categories.filter((c) => !c.archived).map((c): [string, string] => [c.id, c.name]) }]),
+      { name: "image", label: "Foto", type: "image", optional: true },
     ],
     initial: x ? { ...x } : {},
+    remove: x ? () => save("budgets", { archived: true }, x.id) : undefined,
     onSubmit: (v) => save("budgets", x ? v : { ...v, period: "month", accountIds: [], labels: [], archived: false }, x?.id),
   });
 
@@ -108,7 +113,7 @@ export default function Blocos({ api }: { api: Api }) {
                 // passagem entre contas e ajuste não contam como dinheiro de ninguém
                 const mine = [...cashLines, ...cardLines].filter((x) => x.who === o && !x.move);
                 if (o === "ab" && !mine.length) return null;
-                return <tr key={o}><th>{personName(data, o)}</th><td className={s.good}>{planner.money(mine.reduce((t, x) => t + Math.max(0, x.value), 0))}</td><td>{planner.money(mine.reduce((t, x) => t + Math.max(0, -x.value), 0))}</td></tr>;
+                return <tr key={o}><th>{personName(data, o)}</th><td className={s.good}>{planner.money(mine.reduce((t, x) => t + Math.max(0, x.value), 0))}</td><td className={s.bad}>{planner.money(0 - (mine.reduce((t, x) => t + Math.max(0, -x.value), 0)))}</td></tr>;
               })}
             </tbody>
           </table>
@@ -116,7 +121,7 @@ export default function Blocos({ api }: { api: Api }) {
         </section>
         <section className={`${s.card} ${b.block}`}>
           <h2>Crédito</h2>
-          <strong>{planner.money(owed)}</strong>
+          <strong className={owed ? s.bad : ""}>{planner.money(owed ? -owed : 0)}</strong>
           <small>{owed ? `fatura a pagar${cards[0]?.dueDay ? `, vence dia ${cards[0].dueDay}` : ""}` : "nada a pagar"}</small>
           <Lines list={cardLines} empty="Nada no cartão neste mês." />
         </section>
@@ -131,7 +136,7 @@ export default function Blocos({ api }: { api: Api }) {
         {([["Quem está colocando", "income"], ["Quem está gastando", "expense"]] as const).map(([title, key]) => (
           <section key={key} className={s.card}>
             <h2>{title}</h2>
-            <Bars labels={months.map((m) => monthName(m.start))} series={byPerson.map((p) => ({ name: p.name, values: p.flows.map((f) => f[key]) }))} />
+            <Bars labels={months.map((m) => monthName(m.start))} series={byPerson.map((p) => ({ name: p.name, color: p.color, values: p.flows.map((f) => f[key]) }))} />
           </section>
         ))}
       </div>
@@ -139,9 +144,9 @@ export default function Blocos({ api }: { api: Api }) {
       <section className={s.card}>
         <h2>Quanto entra e quanto sobra <Link to="/financas?aba=pagar">ver contas</Link></h2>
         <div className={s.row}><span className={s.grow}>Entra por mês</span><b className={s.good}>{planner.money(next.income)}</b></div>
-        <div className={s.row}><span className={s.grow}>Contas fixas e parcelas</span><b>−{planner.money(next.bills)}</b></div>
-        <div className={s.row}><span className={s.grow}>Separado nos blocos de gasto</span><b>−{planner.money(next.envelopes)}</b></div>
-        <div className={s.row}><span className={s.grow}>Vai para as reservas</span><b>−{planner.money(perMonth)}</b></div>
+        <div className={s.row}><span className={s.grow}>Contas fixas e parcelas</span><b className={s.bad}>{planner.money(0 - (next.bills))}</b></div>
+        <div className={s.row}><span className={s.grow}>Separado nos blocos de gasto</span><b className={s.bad}>{planner.money(0 - (next.envelopes))}</b></div>
+        <div className={s.row}><span className={s.grow}>Vai para as reservas</span><b>{planner.money(0 - (perMonth))}</b></div>
         <div className={`${s.row} ${b.free}`}><span className={s.grow}>{next.free >= 0 ? `Livre em ${next.name}` : `Falta em ${next.name}`}</span><b className={next.free < 0 ? s.bad : s.good}>{planner.money(Math.abs(next.free))}</b></div>
         {Math.abs(later.free - next.free) >= 1 && <p className={later.free < 0 ? s.bad : s.muted}>A partir de {later.name}: {later.free >= 0 ? `livre ${planner.money(later.free)}` : `faltam ${planner.money(-later.free)}`}.</p>}
       </section>
@@ -155,6 +160,7 @@ export default function Blocos({ api }: { api: Api }) {
             .map((r) => ({ date: r.date, name: `${personName(data, whoOf(data, r))}: ${r.payee || r.note || "Sem nome"}`, value: r.amount })).sort((p, q) => q.date.localeCompare(p.date));
           return (
             <section key={x.id} className={`${s.card} ${b.block}`}>
+              <Pic src={x.image} />
               <h2>{x.name}</h2>
               <strong className={used > x.amount ? s.bad : ""}>{planner.money(Math.abs(x.amount - used))}</strong>
               <small>{used > x.amount ? "passou do separado" : "ainda dá para gastar"}</small>
@@ -162,7 +168,7 @@ export default function Blocos({ api }: { api: Api }) {
               <small>gastou {planner.money(used)} de {planner.money(x.amount)}</small>
               <div className={b.actions}>
                 <button className={`${s.btn} ${s.main_btn}`} onClick={() => setEntry({ preset: { kind: "out", categoryId: x.categoryIds[0] ?? "" } })} disabled={!x.categoryIds.length}>Gastei</button>
-                <button className={s.btn} onClick={() => limit(x)}>Mudar valor</button>
+                <button className={s.btn} onClick={() => limit(x)}>Editar</button>
               </div>
               <Lines list={list} empty="Nenhum gasto neste mês." />
             </section>
@@ -174,6 +180,7 @@ export default function Blocos({ api }: { api: Api }) {
       <div className={b.grid}>
         {reserves.map((g) => (
           <section key={g.id} className={`${s.card} ${b.block}`}>
+            <Pic src={g.image} />
             <h2>{g.name}</h2>
             <strong>{planner.money(g.current)}</strong>
             <small>de {planner.money(g.target)}</small>
@@ -182,7 +189,7 @@ export default function Blocos({ api }: { api: Api }) {
             <div className={b.actions}>
               <button className={`${s.btn} ${s.main_btn}`} onClick={() => move(g, 1)}>Guardar</button>
               <button className={s.btn} onClick={() => move(g, -1)}>Tirar</button>
-              <button className={s.btn} onClick={() => plan(g)}>{g.perMonth ? "Mudar" : "Definir por mês"}</button>
+              <button className={s.btn} onClick={() => plan(g)}>{g.perMonth ? "Editar" : "Definir por mês"}</button>
             </div>
             <Lines list={[...(g.moves ?? [])].reverse().map((m) => ({ date: m.date, name: m.value > 0 ? "Guardado" : "Retirado", value: m.value }))} empty="Nada guardado ou retirado por aqui ainda." />
           </section>

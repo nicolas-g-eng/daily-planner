@@ -5,7 +5,7 @@ import type { InputType, SaveEntity } from "../lib/actions";
 
 const run = (input: InputType) => act(input).catch((e: Error) => { toast.error(e.message); throw e; });
 /* o que some da tela ao tocar sempre pode voltar */
-const removing: Partial<Record<SaveEntity, string>> = { habits: "archived", budgets: "archived", items: "archived", moneyGoals: "archived", events: "archived", planned: "active" };
+const removing: Partial<Record<SaveEntity, string>> = { habits: "archived", budgets: "archived", items: "archived", moneyGoals: "archived", events: "archived", planned: "active", plans: "archived", accounts: "archived", records: "voided" };
 const save = (entity: SaveEntity, values: Record<string, unknown>, id?: string) => {
   const flag = removing[entity];
   const gone = flag && (flag === "active" ? values.active === false : values[flag] === true || (entity === "moneyGoals" && values.closed === true));
@@ -14,7 +14,7 @@ const save = (entity: SaveEntity, values: Record<string, unknown>, id?: string) 
   return run({ op: "save", entity, values, id }).then((r) => {
     if (before) {
       const back = Object.fromEntries(Object.keys(values).map((k) => [k, before[k] ?? (k === "active" ? true : false)]));
-      toast.success(`${String(before.name ?? before.title ?? "Item")}: feito.`, { duration: 8000, action: { label: "Desfazer", onClick: () => void run({ op: "save", entity, values: back, id }).catch(() => {}) } });
+      toast.success(`${String(before.name || before.title || before.payee || before.note || "Item")}: ${values[flag!] === false && flag === "active" || values[flag!] === true ? "excluído" : "feito"}.`, { duration: 8000, action: { label: "Desfazer", onClick: () => void run({ op: "save", entity, values: back, id }).catch(() => {}) } });
     }
     return r;
   });

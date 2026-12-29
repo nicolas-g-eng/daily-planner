@@ -29,7 +29,7 @@ export default function Casal({ data }: { data: planner.Data }) {
   const got = side.reduce((t, x) => t + x.flow.income, 0);
   const months = Array.from({ length: 6 }, (_, i) => planner.range("month", planner.addMonths(month.start, i - 5)));
   const label = (iso: string) => ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(iso.slice(5, 7)) - 1];
-  const byMonth = side.map((x) => ({ name: x.name, values: months.map((m) => planner.flow(x.d, m.start, m.end).expense) }));
+  const byMonth = side.map((x) => ({ name: x.name, color: `var(--person-${x.p})`, values: months.map((m) => planner.flow(x.d, m.start, m.end).expense) }));
 
   const cats = new Map<string, number[]>();
   side.forEach((x, i) => x.rows.filter((r) => r.amount < 0).forEach((r) => {

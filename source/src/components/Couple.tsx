@@ -15,7 +15,14 @@ export const Rings = ({ size = 34 }: { size?: number }) => (
 
 export const Avatar = ({ who, size = 28 }: { who: Person; size?: number }) => {
   const { data } = usePlanner();
-  return <span className={`${k.avatar} ${who === "b" ? k.b : k.a}`} style={{ width: size, height: size, fontSize: size * 0.46 }} aria-hidden="true">{data?.prefs[who === "a" ? "nameA" : "nameB"]?.[0] ?? (who === "a" ? "1" : "2")}</span>;
+  const pick = data?.prefs[who === "a" ? "avatarA" : "avatarB"] ?? "";
+  const initial = data?.prefs[who === "a" ? "nameA" : "nameB"]?.[0] ?? (who === "a" ? "1" : "2");
+  const image = pick.startsWith("data:");
+  return (
+    <span className={`${k.avatar} ${who === "b" ? k.b : k.a}`} style={{ width: size, height: size, fontSize: size * (pick ? 0.62 : 0.46) }} aria-hidden="true">
+      {image ? <img src={pick} alt="" /> : pick || initial}
+    </span>
+  );
 };
 export const Faces = ({ who, size }: { who: Owner; size?: number }) =>
   who === "ab" ? <span className={k.duo}><Avatar who="a" size={size} /><Avatar who="b" size={size} /></span> : <Avatar who={who} size={size} />;

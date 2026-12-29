@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { planner } from "../helpers/planner";
 import { RecordSheet, type Entry } from "../components/RecordSheet";
+import { DateField } from "../components/DateField";
 import { Viewer } from "../components/Attachments";
 import { attach } from "../lib/store";
 import { accept } from "../lib/files";
@@ -21,6 +22,9 @@ export default function Extrato({ api }: { api: Api }) {
   const [month, setMonth] = useState(params.get("f") === "sem" || params.get("conta") ? "" : planner.today().slice(0, 7));
   const [search, setSearch] = useState("");
   const [account, setAccount] = useState(params.get("conta") ?? "");
+  const [period, setPeriod] = useState(false);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [only, setOnly] = useState(params.get("f") === "sem");
   const [limit, setLimit] = useState(80);
   const [busy, setBusy] = useState(false);
@@ -29,7 +33,7 @@ export default function Extrato({ api }: { api: Api }) {
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState<"date" | "value">("date");
 
-  const found = data.records.filter((r) => (!month || r.date.startsWith(month)) && (!account || r.accountId === account) && (!only || planner.unsorted(data, r)) && (!search || `${r.note} ${r.payee} ${catName(data, r.categoryId)} ${r.labels.join(" ")} ${r.amount.toFixed(2).replace(".", ",")}`.toLowerCase().includes(search.toLowerCase())) && (!type || (type === "transfer" ? !!r.transferId : !r.transferId && (type === "out" ? r.amount < 0 : r.amount > 0))));
+  const found = data.records.filter((r) => (period ? (!from || r.date.slice(0, 10) >= from) && (!(to || from) || r.date.slice(0, 10) <= (to || from)) : !month || r.date.startsWith(month)) && (!account || r.accountId === account) && (!only || planner.unsorted(data, r)) && (!search || `${r.note} ${r.payee} ${catName(data, r.categoryId)} ${r.labels.join(" ")} ${r.amount.toFixed(2).replace(".", ",")}`.toLowerCase().includes(search.toLowerCase())) && (!type || (type === "transfer" ? !!r.transferId : !r.transferId && (type === "out" ? r.amount < 0 : r.amount > 0))));
   const rows = found.filter((r) => !category || (r.categoryId ?? "-") === category);
   const real = rows.filter((r) => !r.voided && !r.transferId && !r.neutral);
   const got = real.filter((r) => r.amount > 0).reduce((t, r) => t + planner.inBRL(data, r), 0);
@@ -77,11 +81,16 @@ export default function Extrato({ api }: { api: Api }) {
       </div>
       <div className={s.tools} style={{ marginTop: "var(--spacing-3)" }}>
         <input className={`${s.field} ${s.grow}`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por nome, categoria ou valor" aria-label="Buscar lançamentos" />
-        <input type="month" className={s.field} value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Mês" />
+        {!period && <input type="month" className={s.field} value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Mês" />}
+        <button className={`${c.chip} ${period ? c.chipOn : ""}`} aria-pressed={period} onClick={() => setPeriod(!period)}>Período ou dia</button>
         <select className={s.field} value={account} onChange={(e) => setAccount(e.target.value)} aria-label="Conta"><option value="">Todas as contas</option>{data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
         <button className={`${c.chip} ${!month ? c.chipOn : ""}`} onClick={() => setMonth("")}>Todos os meses</button>
         <button className={`${c.chip} ${only ? c.chipOn : ""}`} aria-pressed={only} onClick={() => setOnly(!only)}>Sem categoria</button>
       </div>
+      {period && <div className={s.tools} style={{ marginTop: "var(--spacing-2)", alignItems: "flex-start" }}>
+        <div><span className={s.muted}>De (ou o dia)</span><DateField label="De" mode="past" value={from} onChange={setFrom} /></div>
+        <div><span className={s.muted}>Até (vazio = só esse dia)</span><DateField label="Até" mode="past" value={to} onChange={setTo} /></div>
+      </div>}
       <div className={s.tools} style={{ marginTop: "var(--spacing-2)" }}>
         {([["", "Tudo"], ["out", "Saídas"], ["in", "Entradas"], ["transfer", "Transferências"]] as const).map(([v, l]) => <button key={v} aria-pressed={type === v} className={`${c.chip} ${type === v ? c.chipOn : ""}`} onClick={() => { setType(v); setCategory(""); }}>{l}</button>)}
         <select className={s.field} value={sort} onChange={(e) => setSort(e.target.value as "date" | "value")} aria-label="Ordem"><option value="date">Mais recentes</option><option value="value">Maiores valores</option></select>

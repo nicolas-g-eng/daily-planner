@@ -15,7 +15,12 @@ const links = [["/", "Nós", Heart], ["/planos", "Planos", Target], ["/calendari
 const icons = { off: CloudOff, ok: Cloud, syncing: RefreshCw, pending: RefreshCw, error: CloudAlert };
 
 export const Shell = ({ children }: { children: React.ReactNode }) => {
-  const { status } = usePlanner();
+  const { status, data } = usePlanner();
+  // as cores escolhidas para cada um valem no app todo
+  const colorA = data?.prefs.colorA, colorB = data?.prefs.colorB;
+  useEffect(() => {
+    for (const [v, c] of [["--person-a", colorA], ["--person-b", colorB]] as const) c ? document.body.style.setProperty(v, c) : document.body.style.removeProperty(v);
+  }, [colorA, colorB]);
   const [open, setOpen] = useState(false);
   const cfg = useConfig();
   const navigate = useNavigate();

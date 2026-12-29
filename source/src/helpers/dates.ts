@@ -52,7 +52,12 @@ export function marks(d: planner.Data, from: string, to: string): Mark[] {
   for (const e of d.events) {
     const base = { id: e.id, owner: ownerOf(e), kind: e.kind as Kind, title: e.title };
     const sub = [e.time, e.note].filter(Boolean).join(" · ");
-    if (!e.yearly) { add({ ...base, day: e.date, sub }); continue; }
+    if (!e.yearly) {
+      const list = e.days?.length ? e.days : [e.date];
+      if (!e.days?.length && e.end) for (let d = planner.addDays(e.date, 1); d <= e.end && list.length < 370; d = planner.addDays(d, 1)) list.push(d);
+      for (const day of list) add({ ...base, day, sub });
+      continue;
+    }
     for (const y of years) {
       const n = y - Number(e.date.slice(0, 4));
       if (n < 0) continue;

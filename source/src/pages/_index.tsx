@@ -99,7 +99,7 @@ export default function Today() {
             <div key={i} className={`${c.item} ${d.plan ? c.tap : ""}`} onClick={(e) => { if (d.plan && !(e.target as HTMLElement).closest("button, a")) setForm(plannedForm(api, d.plan)); }}>
               <Lead data={mine} due={d} />
               <div className={c.body}>{d.name}<div className={s.muted}>{when(d.date)}{d.date < today && <span className={c.late}> · ⚠ atrasada</span>}</div></div>
-              <span className={`${c.value} ${d.amount > 0 ? s.good : ""}`}>{d.amount > 0 ? "+" : ""}{planner.money(d.amount, d.card?.currency ?? planner.currencyOf(data, d.plan?.accountId ?? null))}</span>
+              <span className={`${c.value} ${d.amount > 0 ? s.good : s.bad}`}>{d.amount > 0 ? "+" : ""}{planner.money(d.amount, d.card?.currency ?? planner.currencyOf(data, d.plan?.accountId ?? null))}</span>
               <Settle api={api} due={d} open={setForm} />
             </div>
           ))}

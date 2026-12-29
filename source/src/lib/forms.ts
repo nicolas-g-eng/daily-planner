@@ -60,7 +60,7 @@ export function plannedForm({ data, save }: Api, p?: planner.Planned, income = f
   const fields: Field[] = [
     { name: "kind", label: "É o quê?", type: "select", options: [["out", "Vou pagar"], ["in", "Vou receber"]] },
     { name: "owner", label: "Quem", type: "hidden" },
-    { name: "amount", label: "Quanto?", type: "money" },
+    { name: "amount", label: "Quanto?", type: "money", optional: true },
     { name: "name", label: "De quê?", suggest: names.map(([label, re]) => ({ label, set: { categoryId: cat(re), ...(label === "Salário" || label === "Vale" ? { kind: "in" } : {}) } })) },
     { name: "nextDate", label: "Quando é a próxima?", type: "date", quick: nextDays() },
     { name: "repeat", label: "Quantas vezes?", type: "select", options: [["once", "Uma vez"], ["month", "Todo mês"], ["parcel", "Parcelado"], ["other", "Outro"]] },
@@ -69,20 +69,29 @@ export function plannedForm({ data, save }: Api, p?: planner.Planned, income = f
     { name: "accountId", label: "Conta", type: "select", more: true, options: accOptions(data) },
     { name: "categoryId", label: "Categoria", type: "select", more: true, options: catOptions(data) },
     { name: "note", label: "Observação", more: true },
+    { name: "total", label: "Valor total à vista (para calcular a parcela)", type: "money", optional: true, show: (v) => v.repeat === "parcel" },
+    { name: "juros", label: "Juros ao mês, em % (vazio = sem juros)", optional: true, show: (v) => v.repeat === "parcel" },
+    { name: "image", label: "Foto", type: "image", optional: true },
   ];
+  /** parcela com juros (tabela Price); sem total informado vale o valor digitado */
+  const part = (total: number, juros: unknown, times: number) => Math.round(planner.pmt(total, planner.num(String(juros || "0")) / 100, times) * 100) / 100;
   return {
+    remove: p ? () => save("planned", { active: false }, p.id) : undefined,
     title: p ? "Editar" : income ? "Vou receber" : "Vou pagar",
     fields,
     again: !p,
     initial: p ? { ...p, owner: p.owner || "a", kind: p.amount < 0 ? "out" : "in", amount: Math.abs(p.amount), repeat, frequency: repeat === "other" ? p.frequency : "week" } : { kind: income ? "in" : "out", owner: eu(), nextDate: planner.today(), repeat, frequency: "week", accountId: main(data) },
     info: (v) => {
-      const n = planner.num(String(v.amount || "0"));
-      if (!n || !v.name || !v.nextDate) return null;
       const times = Number(v.remaining);
+      const total = v.repeat === "parcel" ? planner.num(String(v.total || "0")) : 0;
+      const n = total > 0 && times > 0 ? part(total, v.juros, times) : planner.num(String(v.amount || "0"));
+      if (!n || !v.name || !v.nextDate) return null;
+      const extra = total > 0 && times > 0 ? ` Total ${planner.money(n * times)}, ${planner.money(Math.max(0, n * times - total))} de juros.` : "";
       const tail = v.repeat === "once" ? ", uma vez só" : v.repeat === "month" ? ", e depois todo mês" : v.repeat === "parcel" && times > 0 ? `, ${times} ${times === 1 ? "parcela" : "parcelas"}, a última em ${planner.br(planner.addMonths(v.nextDate, times - 1))}` : "";
-      return `${v.kind === "in" ? "Vai receber" : "Vai pagar"} ${planner.money(n)} de ${v.name} em ${planner.br(v.nextDate)}${tail}.`;
+      return `${v.kind === "in" ? "Vai receber" : "Vai pagar"} ${planner.money(n)} de ${v.name} em ${planner.br(v.nextDate)}${tail}.${extra}`;
     },
-    onSubmit: ({ kind, amount, repeat: how, frequency, remaining, ...v }) => {
+    onSubmit: ({ kind, amount: typed, repeat: how, frequency, remaining, total, juros, ...v }) => {
+      const amount = how === "parcel" && total > 0 && remaining > 0 ? part(total, juros, remaining) : typed;
       if (!(Math.abs(amount) > 0)) { toast.error("Informe um valor maior que zero."); return Promise.reject(new Error()); }
       if (how === "parcel" && !(remaining > 0)) { toast.error("Diga quantas parcelas faltam."); return Promise.reject(new Error()); }
       return save("planned", { ...v, frequency: how === "once" ? "once" : how === "other" ? frequency : "month", remaining: how === "parcel" || how === "other" ? remaining : null, amount: kind === "out" ? -Math.abs(amount) : Math.abs(amount), active: true, check: false }, p?.id);
@@ -107,6 +116,7 @@ export function planForm({ data, save }: Api, defaults: Record<string, unknown> 
       { name: "parentId", label: "Faz parte de uma meta maior", type: "select", more: true, options: data.plans.filter((p) => p.status === "open").map((p) => [p.id, p.title]) },
       ...extra.map((x) => ({ ...x, more: true })),
       { name: "notes", label: "Anotações", type: "textarea", more: true },
+      { name: "image", label: "Foto", type: "image", optional: true },
     ],
     initial: { due: today, area: "Pessoal", ...defaults },
     smart: (v, name, touched) => {

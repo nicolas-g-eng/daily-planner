@@ -5,11 +5,12 @@ import { planner } from "../helpers/planner";
 import s from "./Shell.module.css";
 import { AttachField } from "./Attachments";
 import f from "./FormDialog.module.css";
+import { PhotoField } from "./Photo";
 import { DateField, TimeField, type DateMode } from "./DateField";
 
 export type Values = Record<string, any>;
 export type Field = {
-  name: string; label: string; type?: "text" | "money" | "date" | "time" | "select" | "textarea" | "multi" | "number" | "files" | "hidden";
+  name: string; label: string; type?: "text" | "money" | "date" | "time" | "image" | "dates" | "select" | "textarea" | "multi" | "number" | "files" | "hidden";
   options?: [string, string][]; optional?: boolean; placeholder?: string;
   /** atalhos que preenchem o campo com um toque */
   quick?: [string | number, string][];
@@ -23,6 +24,8 @@ export type Field = {
 };
 export type FormSpec = {
   title: string; fields: Field[]; initial?: Values; onSubmit: (values: Values) => Promise<unknown>;
+  /** botão de excluir, na edição */
+  remove?: () => Promise<unknown>;
   /** permite salvar e já abrir o próximo em branco */
   again?: boolean;
   /** conta feita na hora, enquanto se digita */
@@ -37,7 +40,7 @@ const Box = ({ plain, children }: { plain: boolean; children: React.ReactNode })
 
 const start = (spec: NonNullable<FormSpec>): Values => Object.fromEntries(spec.fields.map((x) => {
   const v = spec.initial?.[x.name];
-  if (x.type === "multi" || x.type === "files") return [x.name, v ?? []];
+  if (x.type === "multi" || x.type === "files" || x.type === "dates") return [x.name, v ?? []];
   if (x.type === "money" && typeof v === "number") return [x.name, v ? String(v).replace(".", ",") : ""];
   return [x.name, v ?? (x.type === "select" && !x.optional ? x.options?.[0]?.[0] ?? "" : "")];
 }));
@@ -53,7 +56,7 @@ const Body = ({ spec, close }: { spec: NonNullable<FormSpec>; close: () => void 
     setValues((o) => { const next = { ...o, [k]: v, ...patch }; return { ...next, ...spec.smart?.(next, k, touched) }; });
   };
   const save = async (again: boolean) => {
-    const missing = spec.fields.find((x) => !x.optional && !x.more && x.type !== "hidden" && (x.show?.(values) ?? true) && String(values[x.name] ?? "").trim() === "");
+    const missing = spec.fields.find((x) => !x.optional && !x.more && x.type !== "hidden" && x.type !== "image" && (x.show?.(values) ?? true) && String(values[x.name] ?? "").trim() === "");
     if (missing) { toast.error(`Preencha: ${missing.label.toLowerCase()}.`); return; }
     setBusy(true);
     const out = Object.fromEntries(spec.fields.map((x) => {
@@ -63,6 +66,8 @@ const Body = ({ spec, close }: { spec: NonNullable<FormSpec>; close: () => void 
       if ((x.optional || x.more) && v === "") return [x.name, x.type === "select" || x.type === "date" ? null : ""];
       return [x.name, v];
     }));
+    // foto que não mudou não é gravada de novo
+    for (const x of spec.fields) if (x.type === "image" && (out[x.name] ?? "") === (spec.initial?.[x.name] ?? "")) delete out[x.name];
     try {
       await spec.onSubmit(out);
       if (!again) { close(); return; }
@@ -78,8 +83,8 @@ const Body = ({ spec, close }: { spec: NonNullable<FormSpec>; close: () => void 
   const first = spec.fields.find((x) => (!x.type || x.type === "money") && !spec.initial?.[x.name]);
 
   const field = (x: Field) => (
-    <Box key={`${x.name}-${round}`} plain={x.type === "date" || x.type === "files" || x.type === "multi" || chips(x) || !!x.quick || !!x.suggest}>
-      <span>{x.label}</span>
+    <Box key={`${x.name}-${round}`} plain={x.type === "image" || x.type === "dates" || x.type === "date" || x.type === "files" || x.type === "multi" || chips(x) || !!x.quick || !!x.suggest}>
+      {x.type !== "image" && <span>{x.label}</span>}
       {x.type === "textarea" ? (
         <textarea className={s.field} rows={3} value={values[x.name]} onChange={(e) => set(x.name, e.target.value)} />
       ) : chips(x) ? (
@@ -95,6 +100,13 @@ const Body = ({ spec, close }: { spec: NonNullable<FormSpec>; close: () => void 
         <span className={f.chips}>{x.options?.map(([v, l]) => chip(values[x.name].includes(v), l, () => set(x.name, values[x.name].includes(v) ? values[x.name].filter((i: string) => i !== v) : [...values[x.name], v])))}</span>
       ) : x.type === "date" ? (
         <DateField label={x.label} mode={x.date} quick={x.quick} value={values[x.name] ?? ""} onChange={(v) => set(x.name, v)} />
+      ) : x.type === "image" ? (
+        <PhotoField label={x.label} value={values[x.name]} onChange={(v) => set(x.name, v)} />
+      ) : x.type === "dates" ? (
+        <span className={f.date}>
+          {values[x.name].length > 0 && <span className={f.chips}>{values[x.name].map((d: string) => chip(true, `${planner.br(d)} ✕`, () => set(x.name, values[x.name].filter((i: string) => i !== d))))}</span>}
+          <DateField key={values[x.name].length} label={x.label} value="" onChange={(v) => v && !values[x.name].includes(v) && set(x.name, [...values[x.name], v].sort())} />
+        </span>
       ) : x.type === "time" ? (
         <TimeField label={x.label} value={values[x.name]} onChange={(v) => set(x.name, v)} />
       ) : x.type === "money" ? (
@@ -117,6 +129,7 @@ const Body = ({ spec, close }: { spec: NonNullable<FormSpec>; close: () => void 
       {extra.length > 0 && <details className={f.more}><summary>Mais opções</summary><div className={f.form}>{extra.map(field)}</div></details>}
       {spec.info?.(values)}
       <div className={f.foot}>
+        {spec.remove && <button type="button" className={`${s.btn} ${s.bad}`} disabled={busy} onClick={() => void spec.remove!().then(close).catch(() => {})}>Excluir</button>}
         {spec.again && <button type="button" className={s.btn} disabled={busy} onClick={() => void save(true)}>Salvar e criar outro</button>}
         <button className={`${s.btn} ${s.main_btn} ${f.save}`} disabled={busy}>{busy ? "Salvando..." : "Salvar"}</button>
       </div>
