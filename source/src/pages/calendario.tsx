@@ -14,6 +14,7 @@ import { marks, kinds, between, type Kind, type Mark } from "../helpers/dates";
 import { Skeleton } from "../components/Skeleton";
 import { FormDialog, type FormSpec, type Field } from "../components/FormDialog";
 import { Faces, Who3 } from "../components/Couple";
+import { PeriodPick, span, type Span } from "../components/Period";
 import { Contador, Festa, inDays } from "../components/Juntos";
 import s from "../components/Shell.module.css";
 import k from "./calendario.module.css";
@@ -33,8 +34,9 @@ export default function CalendarPage() {
   const [day, setDay] = useState(today);
   const [off, setOff] = useState<string[]>(saved);
   const [who, setWho] = useState<Owner>("ab");
-  const [view, setView] = useState<"mes" | "lista">("mes");
+  const [view, setView] = useState<"mes" | "lista">(() => (localStorage.getItem("nk-cal-view") === "lista" ? "lista" : "mes"));
   const [query, setQuery] = useState("");
+  const [period, setPeriod] = useState<Span>(() => span("30"));
   const [form, setForm] = useState<FormSpec>(null);
   const [params, setParams] = useSearchParams();
   // vindo do botão +: já abre o formulário
@@ -54,7 +56,7 @@ export default function CalendarPage() {
   const shown = marks(data, first, days[days.length - 1]).filter(keep);
   const of = (d: string) => shown.filter((m) => m.day === d);
   // a lista olha para a frente; com busca, pega também o último ano
-  const listed = view === "lista" ? marks(data, text ? planner.addMonths(today, -12) : today, planner.addMonths(today, 12)).filter(keep).slice(0, 120) : [];
+  const listed = view === "lista" ? marks(data, text ? planner.addMonths(today, -12) : period.from, text ? planner.addMonths(today, 12) : period.to).filter(keep).slice(0, 200) : [];
 
   /** cada tipo pergunta só o que faz sentido para ele */
   const mark = (kind: string, m?: Mark, on?: string) => {
@@ -123,12 +125,13 @@ export default function CalendarPage() {
         </div>
         <div className={s.tools}>
           <input type="search" className={`${s.field} ${s.grow}`} value={query} onChange={(e) => { setQuery(e.target.value); if (e.target.value) setView("lista"); }} placeholder="Buscar no calendário" aria-label="Buscar no calendário" />
-          {([["mes", "Mês"], ["lista", "Lista"]] as const).map(([v, label]) => <button key={v} type="button" aria-pressed={view === v} className={`${s.btn} ${view === v ? s.on : ""}`} onClick={() => setView(v)}>{label}</button>)}
+          {([["mes", "Mês"], ["lista", "Período"]] as const).map(([v, label]) => <button key={v} type="button" aria-pressed={view === v} className={`${s.btn} ${view === v ? s.on : ""}`} onClick={() => { setView(v); try { localStorage.setItem("nk-cal-view", v); } catch { /* só não lembra */ } }}>{label}</button>)}
         </div>
       </div>
       {view === "lista" ? (
         <section className={s.card}>
-          <h2>{text ? "Resultados" : "O que vem pela frente"}</h2>
+          <h2>{text ? "Resultados" : `De ${planner.br(period.from)} a ${planner.br(period.to)}`}</h2>
+          {!text && <PeriodPick value={period} onChange={setPeriod} />}
           {!listed.length && <div className={s.empty}>Nada por aqui.</div>}
           {listed.map((m, i) => row(m, i, true))}
         </section>

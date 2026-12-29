@@ -5,7 +5,7 @@ import type { InputType, SaveEntity } from "../lib/actions";
 
 const run = (input: InputType) => act(input).catch((e: Error) => { toast.error(e.message); throw e; });
 /* o que some da tela ao tocar sempre pode voltar */
-const removing: Partial<Record<SaveEntity, string>> = { habits: "archived", budgets: "archived", items: "archived", moneyGoals: "archived", events: "archived", planned: "active", plans: "archived", accounts: "archived", records: "voided" };
+const removing: Partial<Record<SaveEntity, string>> = { habits: "archived", budgets: "archived", items: "archived", moneyGoals: "archived", events: "archived", planned: "active", plans: "archived", tasks: "archived", accounts: "archived", records: "voided" };
 const save = (entity: SaveEntity, values: Record<string, unknown>, id?: string) => {
   const flag = removing[entity];
   const gone = flag && (flag === "active" ? values.active === false : values[flag] === true || (entity === "moneyGoals" && values.closed === true));

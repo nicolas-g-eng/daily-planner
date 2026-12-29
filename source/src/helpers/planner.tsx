@@ -21,7 +21,7 @@ export namespace planner {
   export type Prefs = { nameA?: string; nameB?: string; colorA?: string; colorB?: string; avatarA?: string; avatarB?: string; cushion: number; gross?: number; margin?: number; saved?: number };
   export type Data = { items: Item[]; prefs: Prefs;
     accounts: Account[]; categories: Category[]; records: Rec[]; budgets: Budget[]; planned: Planned[]; moneyGoals: MoneyGoal[];
-    plans: Plan[]; planLog: PlanLog[]; maps: LifeMap[]; imports: Import[]; rates: Rate[]; habits: Habit[]; events: Event[]; habitLogs: { habitId: string; day: string }[]; reviews: Review[];
+    plans: Plan[]; planLog: PlanLog[]; maps: LifeMap[]; imports: Import[]; rates: Rate[]; habits: Habit[]; events: Event[]; tasks: import("./tasks").Task[]; taskLogs: import("./tasks").TaskLog[]; habitLogs: { habitId: string; day: string }[]; reviews: Review[];
   };
 
   export const areas = ["Pessoal", "Saúde", "Finanças", "Carreira", "Estudos", "Relacionamentos", "Família", "Lazer"];
@@ -95,7 +95,9 @@ export namespace planner {
         const p = range(b.period, day);
         const length = Math.round((parse(p.end).getTime() - parse(day).getTime()) / 86_400_000) + 1;
         const full = Math.round((parse(p.end).getTime() - parse(p.start).getTime()) / 86_400_000) + 1;
-        const amount = i === 0 ? Math.max(0, b.amount - spent(d, b, day)) : (b.amount * length) / full;
+        // período já em andamento: só o proporcional aos dias que faltam, sem passar do que ainda está no envelope
+        const share = (b.amount * length) / full;
+        const amount = i === 0 ? Math.min(share, Math.max(0, b.amount - spent(d, b, day))) : share;
         for (let j = i; j < i + length && j <= days; j++) perDay[j] += amount / length;
         i += length;
       }

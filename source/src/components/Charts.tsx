@@ -66,7 +66,7 @@ export const Route = ({ series, height = 220, other, long }: { series: Point[]; 
 };
 
 /** duas séries lado a lado por mês */
-export const Bars = ({ labels, series, height = 220, onSelect }: { labels: string[]; series: { name: string; values: number[]; color?: string }[]; height?: number; onSelect?: (i: number) => void }) => {
+export const Bars = ({ labels, series, height = 220, onSelect, count }: { count?: boolean; labels: string[]; series: { name: string; values: number[]; color?: string }[]; height?: number; onSelect?: (i: number) => void }) => {
   const [ref, w] = useWidth();
   const [hover, setHover] = useState<number | null>(null);
   const left = 46, width = w - left - 4;
@@ -76,9 +76,9 @@ export const Bars = ({ labels, series, height = 220, onSelect }: { labels: strin
   const at = hover ?? labels.length - 1;
   return (
     <div ref={ref} className={c.wrap}>
-      <div className={c.legend} aria-live="polite"><b>{labels[at]}</b>{series.map((s, i) => <span key={s.name}><i className={i ? c.key2 : c.key1} style={s.color ? { background: s.color } : undefined} />{s.name} {planner.money(s.values[at])}</span>)}</div>
-      <svg width={w} height={height} role="img" aria-label={series.map((s) => s.name).join(" e ") + " por mês"} onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}>
-        <Grid ticks={ticks} y={y} w={w} left={left} />
+      <div className={c.legend} aria-live="polite"><b>{labels[at]}</b>{series.map((s, i) => <span key={s.name}><i className={i ? c.key2 : c.key1} style={s.color ? { background: s.color } : undefined} />{s.name} {count ? s.values[at] : planner.money(s.values[at])}</span>)}</div>
+      <svg width={w} height={height} role="img" aria-label={series.map((s) => s.name).join(" e ")} onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}>
+        <Grid ticks={count ? [...new Set(ticks.filter(Number.isInteger))] : ticks} y={y} w={w} left={left} />
         {labels.map((l, i) => (
           <g key={l} onPointerEnter={() => setHover(i)} onPointerDown={() => setHover(i)}>
             <rect x={left + slot * i} y={0} width={slot} height={height - 20} className={hover === i ? c.band : c.hit} />

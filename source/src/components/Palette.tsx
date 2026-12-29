@@ -7,13 +7,14 @@ import { planner } from "../helpers/planner";
 import { usePlanner } from "../helpers/usePlanner";
 import { RecordSheet, type Entry } from "./RecordSheet";
 import { FormDialog, type FormSpec } from "./FormDialog";
-import { plannedForm, planForm, type Api } from "../lib/forms";
+import { plannedForm, type Api } from "../lib/forms";
+import { taskForm } from "../lib/taskForm";
 import { ArrowDownCircle, ArrowUpCircle, ArrowLeftRight, CalendarClock, ListTodo, Landmark, CalendarCheck, CalendarDays, PiggyBank } from "lucide-react";
 import p from "./Palette.module.css";
 import { useMe, scope } from "../helpers/people";
 
 const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const screens: [string, string][] = [["Nós", "/"], ["Calendário", "/calendario"], ["Planos", "/planos"], ["Metas e compras", "/metas"], ["Hábitos e revisão", "/habitos"], ["Resumo das finanças", "/financas"], ["Contas a pagar", "/financas?aba=pagar"], ["Lançamentos", "/financas?aba=extrato"], ["Limites de gasto", "/financas?aba=envelopes"], ["Posso comprar?", "/financas?aba=comprar"], ["O que cabe no meu bolso", "/financas?aba=comprar&m=quanto"], ["Gráficos", "/financas?aba=relatorios"], ["Importar extrato", "/financas?aba=importar"], ["Contas, metas e listas", "/financas?aba=mais"], ["Ajustes", "/ajustes"]];
+const screens: [string, string][] = [["Nós", "/"], ["Tarefas", "/tarefas"], ["Calendário", "/calendario"], ["Planos", "/planos"], ["Metas e compras", "/metas"], ["Hábitos e revisão", "/habitos"], ["Resumo das finanças", "/financas"], ["Contas a pagar", "/financas?aba=pagar"], ["Lançamentos", "/financas?aba=extrato"], ["Limites de gasto", "/financas?aba=envelopes"], ["Posso comprar?", "/financas?aba=comprar"], ["O que cabe no meu bolso", "/financas?aba=comprar&m=quanto"], ["Gráficos", "/financas?aba=relatorios"], ["Importar extrato", "/financas?aba=importar"], ["Contas, metas e listas", "/financas?aba=mais"], ["Ajustes", "/ajustes"]];
 type Action = { label: string; hint: string; run: () => void | Promise<unknown> };
 
 type Start = "out" | "in" | "topay" | "toget" | "date" | "task" | "goal" | "transfer" | "account";
@@ -40,7 +41,7 @@ const Body = ({ close, start }: { close: () => void; start: (k: Start) => void }
       const account = data.accounts.find((a) => a.id === spend.accountId);
       actions.push({ label: `Lançar ${planner.money(spend.amount, account?.currency)} ${spend.note}`, hint: `${account?.name}, ${planner.br(spend.date)}`, run: () => save("records", { ...spend, owner: me, payee: "", labels: [], voided: false }).then(() => toast.success("Lançado.")) });
     }
-    actions.push({ label: `Nova tarefa para hoje: ${text.trim()}`, hint: "plano do dia", run: () => save("plans", { title: text.trim(), horizon: "day", due: planner.today(), area: "Pessoal", status: "open", progress: 0, notes: "", parentId: null, owner: me }).then(() => toast.success("Planejado para hoje.")) });
+    actions.push({ label: `Nova tarefa para hoje: ${text.trim()}`, hint: "tarefas", run: () => save("tasks", { title: text.trim(), due: planner.today(), owner: me }).then(() => toast.success("Tarefa anotada.")) });
   }
   const match = (s: string) => !q || fold(s).includes(q);
   screens.filter(([label]) => match(label)).forEach(([label, to]) => actions.push({ label, hint: "ir para", run: go(to) }));
@@ -81,7 +82,7 @@ export const Palette = ({ open, close }: { open: boolean; close: () => void }) =
     if (!api) return;
     if (k === "date") { navigate("/calendario?novo=1"); return; }
     if (k === "goal") { navigate("/metas?novo=1"); return; }
-    if (k === "task") { setForm(planForm(api, { owner: me })); return; }
+    if (k === "task") { setForm(taskForm(api, undefined, { owner: me })); return; }
     if (k === "account" || !api.data.accounts.length) { navigate("/financas?aba=mais&novo=conta"); return; }
     if (k === "topay" || k === "toget") setForm(plannedForm(api, undefined, k === "toget"));
     else setEntry({ kind: k });

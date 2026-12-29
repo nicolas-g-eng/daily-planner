@@ -17,6 +17,7 @@ import { Avatar, Faces } from "../components/Couple";
 import { counted } from "../components/Detail";
 import h from "./home.module.css";
 import Juntos, { Festa } from "../components/Juntos";
+import { TodayTasks } from "./tarefas";
 import { useConfig, type Section } from "../lib/config";
 import { Meter } from "../components/Charts";
 
@@ -137,6 +138,7 @@ export default function Today() {
         </div>
       </header>
       <Festa data={data} />
+      <TodayTasks api={api} />
       {groups.map((g) => g.wide
         ? <React.Fragment key={g.keys[0]}>{blocks[g.keys[0]]}</React.Fragment>
         // poucos quadros esticam na largura toda; muitos se encaixam em colunas

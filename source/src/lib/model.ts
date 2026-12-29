@@ -2,7 +2,7 @@
    Não existe operação de apagar: por isso nada de um plano se perde. */
 import type { planner } from "../helpers/planner";
 
-export type Entity = "accounts" | "categories" | "records" | "budgets" | "planned" | "moneyGoals" | "plans" | "maps" | "nodes" | "links" | "habits" | "habitLogs" | "reviews" | "rates" | "imports" | "items" | "prefs" | "events";
+export type Entity = "accounts" | "categories" | "records" | "budgets" | "planned" | "moneyGoals" | "plans" | "maps" | "nodes" | "links" | "habits" | "habitLogs" | "reviews" | "rates" | "imports" | "items" | "prefs" | "events" | "tasks" | "taskLogs";
 /** i: id único · t: hora ISO (UTC) · d: aparelho que gravou · e: tipo · k: id do item · v: campos */
 export type Op = { i: string; t: string; d: string; e: Entity; k: string; v: Record<string, any> };
 
@@ -24,6 +24,8 @@ const defaults: Record<Entity, Record<string, unknown>> = {
   habits: { name: "Hábito", archived: false },
   events: { title: "Data", date: "1970-01-01", time: "", kind: "compromisso", owner: "ab", yearly: false, note: "", archived: false },
   habitLogs: { habitId: "", day: "", on: false },
+  tasks: { title: "Tarefa", owner: "ab", due: "", repeat: "", area: "Casa", priority: "normal", note: "", archived: false },
+  taskLogs: { taskId: "", due: "", on: false, by: "a", at: "" },
   reviews: { horizon: "week", period: "", good: "", improve: "", next: "", wheel: {} },
 };
 
@@ -74,6 +76,8 @@ export function build(ops: Iterable<Op>): planner.Data {
     events: all<planner.Event & { archived?: boolean }>("events").filter((e) => !e.archived),
     habitLogs: all<any>("habitLogs").filter((l) => l.on).map((l) => ({ habitId: l.habitId, day: l.day })),
     reviews: all("reviews"),
+    tasks: all("tasks"),
+    taskLogs: all("taskLogs"),
     rates: all("rates"),
     items: all("items"),
     prefs: (tables.prefs.get("main") ?? { cushion: 0 }) as planner.Prefs,

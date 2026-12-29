@@ -16,11 +16,12 @@ import Relatorios from "../finance/Relatorios";
 import Importar from "../finance/Importar";
 import Mais from "../finance/Mais";
 import Blocos from "../finance/Blocos";
+import Previsao from "../finance/Previsao";
 import Ferramentas, { tools } from "../finance/Ferramentas";
 import { useConfig, setConfig } from "../lib/config";
 
-const views = { resumo: Resumo, pagar: Pagar, extrato: Extrato, mais: Mais, envelopes: Envelopes, comprar: Simulador, relatorios: Relatorios, importar: Importar } as const;
-const tabs: [string, string][] = [["resumo", "Resumo"], ["pagar", "Pagar e receber"], ["extrato", "Gastos e entradas"], ["mais", "Contas"], ["ferramentas", "Ferramentas"]];
+const views = { resumo: Resumo, pagar: Pagar, extrato: Extrato, mais: Mais, envelopes: Envelopes, comprar: Simulador, relatorios: Relatorios, importar: Importar, previsao: Previsao } as const;
+const tabs: [string, string][] = [["resumo", "Início"], ["previsao", "Previsão"], ["pagar", "Contas a pagar"], ["extrato", "Extrato"], ["mais", "Contas do banco"], ["ferramentas", "Mais"]];
 
 export default function Finance() {
   const { data, error, act, save } = usePlanner();
@@ -49,11 +50,8 @@ export default function Finance() {
       {tool && <p className={s.muted}><b>{tool[1]}.</b> {tool[2]}</p>}
       {current === "ferramentas" ? <Ferramentas /> : empty && current !== "mais" ? (
         <div className={s.card}><div className={s.empty}>Ainda não há conta. <Link to="/financas?aba=mais">Crie uma conta</Link> ou traga os dados em <Link to="/ajustes">Ajustes</Link>.</div></div>
-      ) : simple ? <><div className={s.tools} style={{ marginBottom: "var(--spacing-3)" }}>
-          <button className={s.btn} onClick={() => { setConfig({ money: "completo" }); setTimeout(() => document.getElementById("previsao")?.scrollIntoView({ behavior: "smooth" }), 250); }}>Previsão do saldo</button>
-          <Link className={s.btn} to="/financas?aba=pagar">Contas planejadas</Link>
-        </div><Blocos api={api} /><button className={s.btn} onClick={() => setConfig({ money: "completo" })}>Ver todos os gráficos e a comparação de nós dois</button></> : <>
-        {current === "resumo" && <p><button className={s.btn} onClick={() => setConfig({ money: "simples" })}>Voltar aos blocos</button></p>}
+      ) : simple ? <><Blocos api={api} /><button className={s.btn} onClick={() => setConfig({ money: "completo" })}>Ver os gráficos</button></> : <>
+        {current === "resumo" && <p><button className={s.btn} onClick={() => setConfig({ money: "simples" })}>Voltar</button></p>}
         {current === "resumo" && <Casal data={data} />}
         <View api={api} key={current + (params.get("f") ?? "") + (params.get("conta") ?? "")} />
       </>}
