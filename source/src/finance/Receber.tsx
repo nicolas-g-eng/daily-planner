@@ -5,6 +5,7 @@ import { planner } from "../helpers/planner";
 import { FormDialog, type FormSpec } from "../components/FormDialog";
 import { type Api, run, plannedForm, payForm, undoPay } from "../lib/forms";
 import { config } from "../lib/config";
+import { PeriodPick, span, type Span } from "../components/Period";
 import s from "../components/Shell.module.css";
 import k from "./Receber.module.css";
 
@@ -14,11 +15,11 @@ const short = (iso: string) => `${Number(iso.slice(8, 10))}/${iso.slice(5, 7)}`;
 export default function Receber({ api }: { api: Api }) {
   const { data, act, save } = api;
   const [form, setForm] = useState<FormSpec>(null);
-  const [days, setDays] = useState(config().receiveDays);
+  const [period, setPeriod] = useState<Span>(() => span(config().receive));
   const today = planner.today();
   const month = today.slice(0, 7);
 
-  const due = planner.dues(data, planner.addDays(today, days)).filter((d) => d.amount > 0);
+  const due = planner.dues(data, period.to).filter((d) => d.amount > 0 && (period.from <= today || d.date >= period.from));
   const debts = data.moneyGoals.filter((g) => !g.closed && g.kind === "owed_me" && g.target > g.current);
   const got = data.records.filter((r) => !r.voided && r.amount > 0 && r.id.startsWith("pay-") && r.date.startsWith(month));
   const total = due.reduce((t, d) => t + d.brl, 0) + debts.reduce((t, g) => t + g.target - g.current, 0);
@@ -32,9 +33,10 @@ export default function Receber({ api }: { api: Api }) {
 
   return (
     <section className={s.card}>
-      <h2>A receber<select className={s.field} value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Período a receber"><option value={15}>15 dias</option><option value={45}>45 dias</option><option value={90}>3 meses</option><option value={185}>6 meses</option></select></h2>
+      <h2>A receber</h2>
+      <PeriodPick value={period} onChange={setPeriod} compact />
       <b className={`${s.big} ${s.good}`}>{planner.money(total)}</b>
-      <span className={s.muted}>para entrar nos próximos {days} dias</span>
+      <span className={s.muted}>para entrar de {planner.br(period.from < today ? today : period.from)} a {planner.br(period.to)}</span>
       {!due.length && !debts.length && <div className={s.empty}>Nada previsto para entrar.</div>}
       {groups.map((g) => {
         const list = due.filter((d) => (d.date < today ? "late" : d.date.slice(0, 7)) === g);

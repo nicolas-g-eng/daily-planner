@@ -8,6 +8,7 @@ import c from "./finance.module.css";
 import Receber from "./Receber";
 import { Pic } from "../components/Photo";
 import pc from "../components/Photo.module.css";
+import { config } from "../lib/config";
 import { Bars } from "../components/Charts";
 import { PeriodPick, span, type Span } from "../components/Period";
 
@@ -32,7 +33,7 @@ export default function Pagar({ api }: { api: Api }) {
   const [form, setForm] = useState<FormSpec>(null);
   const today = planner.today();
   const week = planner.addDays(today, 7);
-  const [period, setPeriod] = useState<Span>(() => span("30"));
+  const [period, setPeriod] = useState<Span>(() => span(config().receive));
   const [query, setQuery] = useState("");
   const [account, setAccount] = useState("");
   const fold = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();

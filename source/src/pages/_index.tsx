@@ -19,6 +19,7 @@ import h from "./home.module.css";
 import Juntos, { Festa } from "../components/Juntos";
 import { TodayTasks } from "./tarefas";
 import { useConfig, type Section } from "../lib/config";
+import { PeriodPick, span, type Span } from "../components/Period";
 import { Meter } from "../components/Charts";
 
 export default function Today() {
@@ -26,6 +27,7 @@ export default function Today() {
   const [form, setForm] = React.useState<FormSpec>(null);
   const { me } = useMe();
   const cfg = useConfig();
+  const [toPay, setToPay] = React.useState<Span>(() => span(cfg.receive));
   const today = planner.today();
   if (error) return <div className={s.card}>{error.message}</div>;
   if (!data) return <Skeleton style={{ height: "20rem" }} />;
@@ -38,7 +40,7 @@ export default function Today() {
   const weight: Record<string, number> = { high: 0, normal: 1, low: 2 };
   const focus = plans.filter((p) => p.status === "open" && p.due <= today).sort((a, b) => (weight[a.priority] ?? 1) - (weight[b.priority] ?? 1) || (a.time || "99").localeCompare(b.time || "99"));
   const doneToday = plans.filter((p) => p.horizon === "day" && p.due === today && p.status !== "open");
-  const upcoming = planner.dues(mine, planner.addDays(today, 15)).filter((d) => d.amount < 0);
+  const upcoming = planner.dues(mine, toPay.to).filter((d) => d.amount < 0 && (toPay.from <= today || d.date >= toPay.from));
   const habits = data.habits.filter((h) => !h.archived && ownerOf(h) === me);
   const hour = new Date().getHours();
   const month = planner.range("month", today);
@@ -94,7 +96,8 @@ export default function Today() {
     contas: mine.accounts.length > 0 ? <div><Accounts data={mine} /><Livre data={mine} /></div> : null,
     pagar: (
 <section className={s.card}>
-          <h2>A pagar em 15 dias <Link to="/financas?aba=pagar">ver tudo</Link></h2>
+          <h2>A pagar <Link to="/financas?aba=pagar">ver tudo</Link></h2>
+          <PeriodPick value={toPay} onChange={setToPay} compact />
           {!upcoming.length && <div className={s.empty}>Nada vencendo.</div>}
           {upcoming.map((d, i) => (
             <div key={i} className={`${c.item} ${d.plan ? c.tap : ""}`} onClick={(e) => { if (d.plan && !(e.target as HTMLElement).closest("button, a")) setForm(plannedForm(api, d.plan)); }}>

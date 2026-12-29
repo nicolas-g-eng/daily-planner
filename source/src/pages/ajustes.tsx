@@ -79,9 +79,9 @@ export default function Settings() {
         </section>
         <section className={s.card}>
           <h2>Do seu jeito</h2>
-          {choice("Ao abrir o app, ir para", cfg.start, [["/", "Nós"], ["/planos", "Planos"], ["/calendario", "Datas"], ["/financas", "Dinheiro"], ["/metas", "Metas"]], (start) => setConfig({ start }))}
+          {choice("Ao abrir o app, ir para", cfg.start, [["/", "Nós"], ["/tarefas", "Tarefas"], ["/planos", "Planos"], ["/calendario", "Datas"], ["/financas", "Dinheiro"], ["/metas", "Metas"]], (start) => setConfig({ start }))}
           {choice("Resumo do dinheiro", cfg.money, [["simples", "Em blocos"], ["completo", "Com todos os gráficos"]], (money) => setConfig({ money }))}
-          {choice("A receber mostra", cfg.receiveDays, [[15, "15 dias"], [45, "45 dias"], [90, "3 meses"], [185, "6 meses"]], (receiveDays) => setConfig({ receiveDays }))}
+          {choice("Contas a pagar e receber começam em", cfg.receive, [["month", "Este mês"], ["next", "Mês que vem"], ["30", "30 dias"], ["90", "3 meses"], ["180", "6 meses"], ["365", "12 meses"]], (receive) => setConfig({ receive }))}
           {choice("Hábitos no app", cfg.habits, [[true, "Mostrar"], [false, "Esconder"]], (habits) => setConfig({ habits }))}
           {choice("Valores em dinheiro", cfg.hide, [[false, "Visíveis"], [true, "Ocultos"]], (hide) => setConfig({ hide }))}
           <p className={s.muted}>Aparência e telas valem só para este aparelho.</p>

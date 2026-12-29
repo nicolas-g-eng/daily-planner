@@ -200,7 +200,7 @@ export default function Resumo({ api }: { api: Api }) {
         </section>
 
         <section id="previsao" className={`${d.card} ${d.w4}`}>
-          <Head title="Saldo previsto nas contas" sub="Com contas, recebimentos e os limites de gasto">{chips([30, 60, 180], days, setDays, " dias")}</Head>
+          <Head title="Saldo previsto nas contas" sub="Com contas, recebimentos e os limites de gasto">{chips([30, 60, 180, 365], days, setDays, " dias")}</Head>
           <div className={`${d.big} ${f.low.value < 0 ? d.neg : ""}`}>{planner.money(f.low.value)}</div>
           <span className={d.note}>menor saldo, em {dm(f.low.day)}. No fim do período: {planner.money(f.left)}</span>
           <Lines describe={(i) => { const p = f.series[i]; return <><b>{full(p.day)}</b><span>Saldo previsto: {planner.money(p.value)}. {p.items.length ? p.items.map((x) => `${x.name} ${x.brl > 0 ? "+" : "−"}${planner.money(Math.abs(x.brl))}`).join(", ") : "Sem conta nesse dia."}</span></>; }} labels={f.series.map((p) => dm(p.day))} start={f.series.findIndex((p) => p.day === f.low.day)} series={[{ name: "Previsto", values: f.series.map((p) => p.value), color: "var(--chart-color-1)", area: true }]} />
