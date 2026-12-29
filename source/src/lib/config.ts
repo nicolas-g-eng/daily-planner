@@ -33,6 +33,7 @@ function apply() {
   html.dataset.size = current.size;
   html.toggleAttribute("data-blind", current.blind);
   html.toggleAttribute("data-compact", current.compact);
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", dark ? "dark light" : "light");
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#060a08" : "#eef1ef");
   // o index.html lê esta chave antes de carregar o app, para não piscar
   try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch { /* segue sem guardar */ }

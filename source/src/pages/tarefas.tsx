@@ -116,7 +116,7 @@ export default function Tasks() {
         {[["fazer", "A fazer"], ["feitas", "Feitas"], ["numeros", "Indicadores"]].map(([id, label]) => <Link key={id} to={id === "fazer" ? "/tarefas" : `/tarefas?aba=${id}`} replace aria-current={tab === id ? "page" : undefined}>{label}</Link>)}
       </nav>
       {tab !== "numeros" && <div role="group" aria-label="De quem" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: "var(--spacing-3)" }}>
-        {(["all", "a", "b", "ab"] as const).map((o) => <button key={o} aria-pressed={who === o} className={`${c.chip} ${who === o ? c.chipOn : ""}`} onClick={() => setWho(o)}>{o === "all" ? "Todas" : name(o)}</button>)}
+        {(["all", "a", "b", "ab"] as const).map((o) => <button key={o} aria-pressed={who === o} className={`${c.chip} ${who === o ? c.chipOn : ""}`} onClick={() => setWho(o)}>{o === "all" ? "Todas" : <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Faces who={o} size={18} />{name(o)}</span>}</button>)}
       </div>}
       {tab === "fazer" && <>
         {!open.length && <section className={s.card}><div className={s.empty}>Nada para fazer. Anote a primeira em "Nova tarefa".</div></section>}
@@ -144,7 +144,7 @@ export default function Tasks() {
         <section className={s.card} style={{ marginBottom: "var(--spacing-3)" }}>
           <h2>Quem fez o quê</h2>
           <table className={t.table}>
-            <thead><tr><th></th>{people.map((p) => <th key={p}>{name(p)}</th>)}</tr></thead>
+            <thead><tr><th></th>{people.map((p) => <th key={p}><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Faces who={p} size={18} />{name(p)}</span></th>)}</tr></thead>
             <tbody>
               {row("Fez no período", perPerson.map((x) => x.did))}
               {row("Dessas, eram do outro", perPerson.map((x) => x.helped))}

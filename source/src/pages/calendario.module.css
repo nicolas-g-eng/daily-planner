@@ -28,7 +28,7 @@
 }
 .namoro, .mes { color: var(--love); }
 .niver { color: var(--warning); }
-.compromisso { color: var(--person-b); }
+.compromisso { color: var(--info); }
 .data { color: var(--warning); }
 .plano { color: var(--info); }
 .meta { color: var(--primary); }

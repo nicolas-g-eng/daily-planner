@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router";
 import { planner } from "../helpers/planner";
+import { Avatar, Faces } from "../components/Couple";
 import { scope, personName, type Person, type Owner } from "../helpers/people";
 import { Bars, Meter } from "../components/Charts";
 import { Detail, counted, type DetailSpec } from "../components/Detail";
@@ -54,7 +55,7 @@ export default function Casal({ data }: { data: planner.Data }) {
         <div className={k.sides}>
           {side.map((x) => (
             <button key={x.p} type="button" className={k.side} onClick={() => setDetail({ title: `${x.name} neste mês`, records: x.rows })}>
-              <b>{x.name}</b>
+              <b style={{ display: "flex", alignItems: "center", gap: 6 }}><Avatar who={x.p} size={22} />{x.name}</b>
               <dl>
                 <dt>Entrou</dt><dd>{planner.money(x.flow.income)}</dd>
                 <dt>Saiu</dt><dd>{planner.money(x.flow.expense)}</dd>
@@ -77,7 +78,7 @@ export default function Casal({ data }: { data: planner.Data }) {
         {top.map(([id, values]) => (
           <button key={id} type="button" className={k.cat} onClick={() => setDetail({ title: catName(id), records: side.flatMap((x) => x.rows.filter((r) => r.amount < 0 && (r.categoryId ?? "") === id)) })}>
             <span>{catName(id)}</span>
-            {side.map((x, i) => <span key={x.p} className={k.line}><small>{x.name}</small><i><em className={i ? k.second : ""} style={{ width: `${(values[i] / most) * 100}%` }} /></i><b>{planner.money(values[i])}</b></span>)}
+            {side.map((x, i) => <span key={x.p} className={k.line}><small><Avatar who={x.p} size={16} /> {x.name}</small><i><em style={{ width: `${(values[i] / most) * 100}%`, background: `var(--person-${x.p})` }} /></i><b>{planner.money(values[i])}</b></span>)}
           </button>
         ))}
       </section>
@@ -88,7 +89,7 @@ export default function Casal({ data }: { data: planner.Data }) {
           const goals = data.moneyGoals.filter((g) => aimed(g) && (g.owner || "a") === o);
           return !goals.length ? null : (
             <div key={o} className={k.goals}>
-              <b>{personName(data, o)}</b>
+              <b style={{ display: "flex", alignItems: "center", gap: 6 }}><Faces who={o} size={20} />{personName(data, o)}</b>
               {goals.map((g) => <div key={g.id}><div className={k.goal}><span>{g.name}</span><small>{planner.money(g.current)} de {planner.money(g.target)}</small></div><Meter value={g.current} max={g.target} over={false} /></div>)}
             </div>
           );

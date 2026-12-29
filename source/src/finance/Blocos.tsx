@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { toast } from "sonner";
 import { planner } from "../helpers/planner";
 import { Pic } from "../components/Photo";
+import { Faces } from "../components/Couple";
 import { Meter, Bars } from "../components/Charts";
 import { FormDialog, type FormSpec } from "../components/FormDialog";
 import { RecordSheet, type Entry } from "../components/RecordSheet";
@@ -121,7 +122,7 @@ export default function Blocos({ api }: { api: Api }) {
                 // passagem entre contas e ajuste não contam como dinheiro de ninguém
                 const mine = [...cashLines, ...cardLines].filter((x) => x.who === o && !x.move);
                 if (o === "ab" && !mine.length) return null;
-                return <tr key={o}><th>{personName(data, o)}</th><td className={s.good}>{planner.money(mine.reduce((t, x) => t + Math.max(0, x.value), 0))}</td><td className={s.bad}>{planner.money(0 - (mine.reduce((t, x) => t + Math.max(0, -x.value), 0)))}</td></tr>;
+                return <tr key={o}><th><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Faces who={o} size={18} />{personName(data, o)}</span></th><td className={s.good}>{planner.money(mine.reduce((t, x) => t + Math.max(0, x.value), 0))}</td><td className={s.bad}>{planner.money(0 - (mine.reduce((t, x) => t + Math.max(0, -x.value), 0)))}</td></tr>;
               })}
             </tbody>
           </table>
