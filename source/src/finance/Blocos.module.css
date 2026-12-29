@@ -14,3 +14,4 @@
 .people th, .people td { padding: 5px 0; text-align: right; border-bottom: 1px solid var(--border); }
 .people th:first-child { text-align: left; }
 .people thead th { font-weight: 500; color: var(--muted-foreground); }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--spacing-4); }

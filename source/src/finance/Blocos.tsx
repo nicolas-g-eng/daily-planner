@@ -3,11 +3,11 @@ import React, { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { planner } from "../helpers/planner";
-import { Meter } from "../components/Charts";
+import { Meter, Bars } from "../components/Charts";
 import { FormDialog, type FormSpec } from "../components/FormDialog";
 import { RecordSheet, type Entry } from "../components/RecordSheet";
 import { type Api } from "../lib/forms";
-import { personName, whoOf, type Owner } from "../helpers/people";
+import { personName, whoOf, scope, type Owner } from "../helpers/people";
 import s from "../components/Shell.module.css";
 import b from "./Blocos.module.css";
 
@@ -53,6 +53,10 @@ export default function Blocos({ api }: { api: Api }) {
     return { ...x, name: planner.range("month", end).label, free: x.value - perMonth };
   };
   const next = at(1), later = at(2);
+
+  const months = Array.from({ length: 6 }, (_, i) => planner.range("month", planner.addMonths(month.start, i - 5)));
+  const byPerson = (["a", "b"] as const).map((p) => ({ name: personName(data, p), flows: months.map((m) => planner.flow(scope(data, p), m.start, m.end)) }));
+  const monthName = (iso: string) => ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(iso.slice(5, 7)) - 1];
 
   const move = (g: planner.MoneyGoal, sign: 1 | -1) => setForm({
     title: `${sign > 0 ? "Guardar em" : "Tirar de"} ${g.name}`,
@@ -116,6 +120,15 @@ export default function Blocos({ api }: { api: Api }) {
           <strong>{planner.money(saved)}</strong>
           <small>{perMonth ? `guardando ${planner.money(perMonth)} por mês` : "defina quanto guardar por mês abaixo"}</small>
         </section>
+      </div>
+
+      <div className={b.charts}>
+        {([["Quem está colocando", "income"], ["Quem está gastando", "expense"]] as const).map(([title, key]) => (
+          <section key={key} className={s.card}>
+            <h2>{title}</h2>
+            <Bars labels={months.map((m) => monthName(m.start))} series={byPerson.map((p) => ({ name: p.name, values: p.flows.map((f) => f[key]) }))} />
+          </section>
+        ))}
       </div>
 
       <section className={s.card}>
