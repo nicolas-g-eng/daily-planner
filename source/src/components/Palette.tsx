@@ -38,7 +38,7 @@ const Body = ({ close, start }: { close: () => void; start: (k: Start) => void }
     const spend = /\d/.test(q) ? planner.quick(scope(data, me), text) : null;
     if (spend) {
       const account = data.accounts.find((a) => a.id === spend.accountId);
-      actions.push({ label: `Lançar ${planner.money(spend.amount, account?.currency)} ${spend.note}`, hint: `${account?.name}, ${planner.br(spend.date)}`, run: () => save("records", { ...spend, payee: "", labels: [], voided: false }).then(() => toast.success("Lançado.")) });
+      actions.push({ label: `Lançar ${planner.money(spend.amount, account?.currency)} ${spend.note}`, hint: `${account?.name}, ${planner.br(spend.date)}`, run: () => save("records", { ...spend, owner: me, payee: "", labels: [], voided: false }).then(() => toast.success("Lançado.")) });
     }
     actions.push({ label: `Nova tarefa para hoje: ${text.trim()}`, hint: "plano do dia", run: () => save("plans", { title: text.trim(), horizon: "day", due: planner.today(), area: "Pessoal", status: "open", progress: 0, notes: "", parentId: null, owner: me }).then(() => toast.success("Planejado para hoje.")) });
   }

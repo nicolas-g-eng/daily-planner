@@ -23,8 +23,7 @@ export default function Casal({ data }: { data: planner.Data }) {
     const d = scope(data, p);
     const flow = planner.flow(d, month.start, today);
     const rows = counted(d).filter((r) => r.date.slice(0, 10) >= month.start && r.date.slice(0, 10) <= today);
-    const balance = d.accounts.filter((a) => !a.archived).reduce((t, a) => t + planner.balance(d, a) * planner.rateOf(d, a.currency), 0);
-    return { p, d, name: personName(data, p), flow, rows, balance };
+    return { p, d, name: personName(data, p), flow, rows };
   });
   const spent = side.reduce((t, x) => t + x.flow.expense, 0);
   const got = side.reduce((t, x) => t + x.flow.income, 0);
@@ -59,7 +58,6 @@ export default function Casal({ data }: { data: planner.Data }) {
               <dl>
                 <dt>Entrou</dt><dd>{planner.money(x.flow.income)}</dd>
                 <dt>Saiu</dt><dd>{planner.money(x.flow.expense)}</dd>
-                <dt>Saldo nas contas</dt><dd>{planner.money(x.balance)}</dd>
                 <dt>Parte dos gastos</dt><dd>{spent ? Math.round((x.flow.expense / spent) * 100) : 0}%</dd>
                 <dt>{x.flow.income >= x.flow.expense ? "Sobrou do que entrou" : "Gastou além do que entrou"}</dt><dd>{x.flow.income ? `${Math.round((Math.abs(x.flow.income - x.flow.expense) / x.flow.income) * 100)}%` : "sem entradas"}</dd>
               </dl>

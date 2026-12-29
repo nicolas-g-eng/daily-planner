@@ -8,7 +8,7 @@ import { CatDot } from "./Money";
 import { planner } from "../helpers/planner";
 import { type Api, catName, catOptions, accOptions, run } from "../lib/forms";
 import s from "./Shell.module.css";
-import { useMe, ownerOf, accountOwner, personName } from "../helpers/people";
+import { useMe, ownerOf, accountOwner, personName, whoOf } from "../helpers/people";
 import r from "./RecordSheet.module.css";
 
 export type Kind = "out" | "in" | "transfer";
@@ -45,6 +45,8 @@ const Body = ({ api, entry, close }: { api: Api; entry: NonNullable<Entry>; clos
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const [change, setChange] = useState(false);
+  // quem fez é quem está usando o aparelho; ao editar, continua de quem já era
+  const by: string = rec ? whoOf(data, rec) : me;
   const [monthly, setMonthly] = useState(false);
 
   // as categorias que você mais usa neste tipo aparecem primeiro
@@ -75,7 +77,7 @@ const Body = ({ api, entry, close }: { api: Api; entry: NonNullable<Entry>; clos
   const total = () => amount.split("+").reduce((t, x) => t + planner.num(x.trim() || "0"), 0);
   const clear = () => { setAmount(""); setPayee(""); setNote(""); setCategory(""); setLabels(""); setFiles([]); setNeutral(false); setMonthly(false); };
 
-  type Over = { amount?: number; category?: string; account?: string; payee?: string };
+  type Over = { amount?: number; category?: string; account?: string; payee?: string; owner?: string };
   const submit = async (e: { preventDefault: () => void }, more = false, over: Over = {}) => {
     e.preventDefault();
     if (lock.current) return;
@@ -94,8 +96,8 @@ const Body = ({ api, entry, close }: { api: Api; entry: NonNullable<Entry>; clos
         // hora do banco é mantida quando a data não muda
         const keep = rec && rec.date.slice(0, 10) === date ? rec.date : date;
         const id = rec?.id ?? crypto.randomUUID();
-        await save("records", { accountId: acc, categoryId: cat || null, amount: value, date: keep, payee: who, note: cat && cat !== rec?.categoryId ? note.replace(/\s*\(?(sem identifica\S+|categoria a definir)\)?\.?/gi, "").trim() : note, neutral, attachments: files, labels: labels.split(",").map((x) => x.trim()).filter(Boolean), voided: rec?.voided ?? false }, id);
-        if (!rec && monthly) await save("planned", { name: who || catName(data, cat || null), amount: value, accountId: acc, categoryId: cat || null, nextDate: planner.addMonths(date, 1), frequency: "month", remaining: null, active: true, check: false, note: "" });
+        await save("records", { owner: by, accountId: acc, categoryId: cat || null, amount: value, date: keep, payee: who, note: cat && cat !== rec?.categoryId ? note.replace(/\s*\(?(sem identifica\S+|categoria a definir)\)?\.?/gi, "").trim() : note, neutral, attachments: files, labels: labels.split(",").map((x) => x.trim()).filter(Boolean), voided: rec?.voided ?? false }, id);
+        if (!rec && monthly) await save("planned", { owner: by, name: who || catName(data, cat || null), amount: value, accountId: acc, categoryId: cat || null, nextDate: planner.addMonths(date, 1), frequency: "month", remaining: null, active: true, check: false, note: "" });
         if (!rec) toast.success(`${kind === "out" ? "Gasto" : "Entrada"} de ${planner.money(n)} salvo.`, { action: { label: "Desfazer", onClick: () => run(save("records", { voided: true }, id)) } });
         else toast.success("Alteração salva.");
       }
@@ -187,7 +189,7 @@ const Body = ({ api, entry, close }: { api: Api; entry: NonNullable<Entry>; clos
 
       <div className={r.foot}>
         {rec && <button type="button" className={s.btn} onClick={() => { run(save("records", { voided: !rec.voided }, rec.id)); toast.success(rec.voided ? "Restaurado." : "Anulado. Dá para restaurar no extrato."); close(); }}>{rec.voided ? "Restaurar" : "Anular"}</button>}
-        {rec && <button type="button" className={s.btn} onClick={() => { if (!(total() > 0)) return; save("records", { accountId: account, categoryId: category || null, amount: kind === "out" ? -total() : total(), date: today, payee, note, neutral, attachments: [], labels: rec.labels, voided: false }).then(() => { toast.success("Repetido com a data de hoje."); close(); }).catch(() => {}); }}>Repetir hoje</button>}
+        {rec && <button type="button" className={s.btn} onClick={() => { if (!(total() > 0)) return; save("records", { owner: by, accountId: account, categoryId: category || null, amount: kind === "out" ? -total() : total(), date: today, payee, note, neutral, attachments: [], labels: rec.labels, voided: false }).then(() => { toast.success("Repetido com a data de hoje."); close(); }).catch(() => {}); }}>Repetir hoje</button>}
         {!rec && <button type="button" className={s.btn} disabled={busy} onClick={(e) => void submit(e, true)}>Salvar e outro</button>}
         <button className={`${s.btn} ${s.main_btn} ${r.save}`} disabled={busy}>{busy ? "Salvando..." : "Salvar"}</button>
       </div>

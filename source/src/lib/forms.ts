@@ -59,6 +59,7 @@ export function plannedForm({ data, save }: Api, p?: planner.Planned, income = f
   const repeat = !p ? "month" : p.frequency === "once" ? "once" : p.frequency !== "month" ? "other" : p.remaining ? "parcel" : "month";
   const fields: Field[] = [
     { name: "kind", label: "É o quê?", type: "select", options: [["out", "Vou pagar"], ["in", "Vou receber"]] },
+    { name: "owner", label: "Quem", type: "hidden" },
     { name: "amount", label: "Quanto?", type: "money" },
     { name: "name", label: "De quê?", suggest: names.map(([label, re]) => ({ label, set: { categoryId: cat(re), ...(label === "Salário" || label === "Vale" ? { kind: "in" } : {}) } })) },
     { name: "nextDate", label: "Quando é a próxima?", type: "date", quick: nextDays() },
@@ -73,7 +74,7 @@ export function plannedForm({ data, save }: Api, p?: planner.Planned, income = f
     title: p ? "Editar" : income ? "Vou receber" : "Vou pagar",
     fields,
     again: !p,
-    initial: p ? { ...p, kind: p.amount < 0 ? "out" : "in", amount: Math.abs(p.amount), repeat, frequency: repeat === "other" ? p.frequency : "week" } : { kind: income ? "in" : "out", nextDate: planner.today(), repeat, frequency: "week", accountId: main(data) },
+    initial: p ? { ...p, owner: p.owner || "a", kind: p.amount < 0 ? "out" : "in", amount: Math.abs(p.amount), repeat, frequency: repeat === "other" ? p.frequency : "week" } : { kind: income ? "in" : "out", owner: eu(), nextDate: planner.today(), repeat, frequency: "week", accountId: main(data) },
     info: (v) => {
       const n = planner.num(String(v.amount || "0"));
       if (!n || !v.name || !v.nextDate) return null;

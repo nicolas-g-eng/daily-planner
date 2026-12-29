@@ -6,12 +6,13 @@ import { planner } from "../helpers/planner";
 import { Meter } from "../components/Charts";
 import { FormDialog, type FormSpec } from "../components/FormDialog";
 import { RecordSheet, type Entry } from "../components/RecordSheet";
-import { type Api, run } from "../lib/forms";
+import { type Api } from "../lib/forms";
+import { personName, whoOf, type Owner } from "../helpers/people";
 import s from "../components/Shell.module.css";
 import b from "./Blocos.module.css";
 
 const short = (d: string) => planner.br(d).slice(0, 5);
-type Line = { date: string; name: string; value: number };
+type Line = { date: string; name: string; value: number; who?: Owner; move?: boolean };
 
 const Lines = ({ list, empty }: { list: Line[]; empty: string }) => (
   <details className={b.lines}>
@@ -19,12 +20,6 @@ const Lines = ({ list, empty }: { list: Line[]; empty: string }) => (
     {!list.length && <p className={s.muted}>{empty}</p>}
     {list.slice(0, 30).map((x, i) => <div key={i}><span>{short(x.date)} {x.name}</span><b className={x.value > 0 ? s.good : ""}>{x.value > 0 ? "+" : "−"}{planner.money(Math.abs(x.value))}</b></div>)}
   </details>
-);
-const InOut = ({ list }: { list: Line[] }) => (
-  <p className={b.inout}>
-    <span>Entrou <b className={s.good}>{planner.money(list.reduce((t, x) => t + Math.max(0, x.value), 0))}</b></span>
-    <span>Saiu <b>{planner.money(list.reduce((t, x) => t + Math.max(0, -x.value), 0))}</b></span>
-  </p>
 );
 
 export default function Blocos({ api }: { api: Api }) {
@@ -39,7 +34,7 @@ export default function Blocos({ api }: { api: Api }) {
   const cash = open.filter((a) => a.type !== "cartao" && !/reserva/i.test(a.name));
   const linesOf = (ids: Set<string>): Line[] => data.records
     .filter((r) => !r.voided && ids.has(r.accountId ?? "") && r.date.slice(0, 10) >= month.start && r.date.slice(0, 10) <= month.end)
-    .map((r) => ({ date: r.date, name: r.transferId ? "Passagem entre contas" : r.payee || r.note || data.categories.find((c) => c.id === r.categoryId)?.name || "Sem nome", value: r.amount }))
+    .map((r) => ({ date: r.date, who: whoOf(data, r), name: r.transferId ? "Passagem entre contas" : personName(data, whoOf(data, r)) + ": " + (r.payee || r.note || data.categories.find((c) => c.id === r.categoryId)?.name || "Sem nome"), value: r.amount, move: !!r.transferId || r.neutral }))
     .sort((x, y) => y.date.localeCompare(x.date));
   const cashLines = linesOf(new Set(cash.map((a) => a.id)));
   const cardLines = linesOf(new Set(cards.map((a) => a.id)));
@@ -95,9 +90,19 @@ export default function Blocos({ api }: { api: Api }) {
     <>
       <div className={b.grid}>
         <section className={`${s.card} ${b.block}`}>
-          <h2>Conta</h2>
+          <h2>Conta conjunta</h2>
           <strong className={inCash < 0 ? s.bad : ""}>{planner.money(inCash)}</strong>
-          <InOut list={cashLines} />
+          <table className={b.people}>
+            <thead><tr><th>Este mês</th><th>Entrou</th><th>Saiu</th></tr></thead>
+            <tbody>
+              {(["a", "b", "ab"] as Owner[]).map((o) => {
+                // passagem entre contas e ajuste não contam como dinheiro de ninguém
+                const mine = [...cashLines, ...cardLines].filter((x) => x.who === o && !x.move);
+                if (o === "ab" && !mine.length) return null;
+                return <tr key={o}><th>{personName(data, o)}</th><td className={s.good}>{planner.money(mine.reduce((t, x) => t + Math.max(0, x.value), 0))}</td><td>{planner.money(mine.reduce((t, x) => t + Math.max(0, -x.value), 0))}</td></tr>;
+              })}
+            </tbody>
+          </table>
           <Lines list={cashLines} empty="Nada neste mês." />
         </section>
         <section className={`${s.card} ${b.block}`}>
@@ -129,7 +134,7 @@ export default function Blocos({ api }: { api: Api }) {
           const used = planner.spent(data, x);
           const list = data.records.filter((r) => !r.voided && !r.transferId && !r.neutral && r.date.slice(0, 10) >= month.start && r.date.slice(0, 10) <= month.end
             && (!x.categoryIds.length || (r.categoryId && x.categoryIds.includes(r.categoryId))) && (!x.accountIds.length || x.accountIds.includes(r.accountId)) && (!x.labels.length || r.labels.some((l) => x.labels.includes(l))))
-            .map((r) => ({ date: r.date, name: r.payee || r.note || "Sem nome", value: r.amount })).sort((p, q) => q.date.localeCompare(p.date));
+            .map((r) => ({ date: r.date, name: `${personName(data, whoOf(data, r))}: ${r.payee || r.note || "Sem nome"}`, value: r.amount })).sort((p, q) => q.date.localeCompare(p.date));
           return (
             <section key={x.id} className={`${s.card} ${b.block}`}>
               <h2>{x.name}</h2>

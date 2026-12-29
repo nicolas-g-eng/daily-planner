@@ -21,21 +21,22 @@ export const ownerOptions = (d: planner.Data): [string, string][] => (["a", "b",
 export const ownerOf = (x: { owner?: string } | undefined | null): Owner => (x?.owner as Owner) || "a";
 export const accountOwner = (d: planner.Data, id: string | null) => ownerOf(d.accounts.find((a) => a.id === id));
 
-/** "ab" é tudo junto; uma pessoa vê só o que é dela */
+/** quem fez: o nome marcado no lançamento; o que é antigo vale o dono da conta */
+export const whoOf = (d: planner.Data, x: { owner?: string; accountId: string | null }): Owner => (x.owner as Owner) || accountOwner(d, x.accountId);
+
+/** "ab" é tudo junto; uma pessoa vê só o que ela fez. A conta é uma só, então o saldo continua o mesmo. */
 export function scope(d: planner.Data, who: Owner): planner.Data {
-  const accounts = who === "ab" ? d.accounts : d.accounts.filter((a) => ownerOf(a) === who);
-  const ids = new Set(accounts.map((a) => a.id));
-  const mine = (x: { owner?: string }) => who === "ab" || ownerOf(x) === who;
-  // o envelope de uma pessoa não conta o gasto da outra
-  const budgets = d.budgets.filter(mine).map((b) => {
-    if (b.accountIds.length || ownerOf(b) === "ab") return b;
-    const own = d.accounts.filter((a) => ownerOf(a) === ownerOf(b)).map((a) => a.id);
-    return { ...b, accountIds: own.length ? own : ["nenhuma"] };
-  });
+  if (who === "ab") return d;
+  const mine = (x: { owner?: string }) => ownerOf(x) === who;
+  const records = d.records.filter((r) => whoOf(d, r) === who);
+  // o que as outras pessoas fizeram entra no saldo inicial, para o saldo da conta não mudar
+  const others = new Map<string, number>();
+  for (const r of d.records) if (!r.voided && whoOf(d, r) !== who) others.set(r.accountId, (others.get(r.accountId) ?? 0) + r.amount);
   return {
-    ...d, accounts, budgets,
-    records: who === "ab" ? d.records : d.records.filter((r) => ids.has(r.accountId)),
-    planned: who === "ab" ? d.planned : d.planned.filter((p) => (p.accountId ? ids.has(p.accountId) : who === "a")),
+    ...d, records,
+    accounts: d.accounts.map((a) => ({ ...a, initial: a.initial + (others.get(a.id) ?? 0) })),
+    budgets: d.budgets.filter(mine),
+    planned: d.planned.filter((p) => whoOf(d, p) === who),
     moneyGoals: d.moneyGoals.filter(mine),
   };
 }

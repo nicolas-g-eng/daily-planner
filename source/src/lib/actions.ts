@@ -2,6 +2,8 @@
 import { planner } from "../helpers/planner";
 import type { Entity } from "./model";
 
+/** quem está usando este aparelho */
+const device = () => { try { return localStorage.getItem("nk-eu") ?? "a"; } catch { return "a"; } };
 export type SaveEntity = "accounts" | "categories" | "records" | "budgets" | "planned" | "moneyGoals" | "plans" | "maps" | "habits" | "rates" | "items" | "prefs" | "events";
 export type InputType =
   | { op: "save"; entity: SaveEntity; id?: string; values: Record<string, unknown> }
@@ -81,7 +83,7 @@ export function puts(data: planner.Data, input: InputType): { puts: Put[]; id?: 
     const step = planner.nextDue(p);
     return { puts: [
       // id fixo por vencimento: confirmar em dois aparelhos não duplica o lançamento
-      { e: "records", k: `pay-${p.id}-${p.nextDate}`, v: { accountId: p.accountId, categoryId: p.categoryId, amount: input.amount === undefined ? p.amount : Math.sign(p.amount) * Math.abs(input.amount), attachments: input.attachments ?? [], date: input.date, note: p.name, rate: stamp(data, p.accountId), voided: false } },
+      { e: "records", k: `pay-${p.id}-${p.nextDate}`, v: { owner: p.owner ?? device(), accountId: p.accountId, categoryId: p.categoryId, amount: input.amount === undefined ? p.amount : Math.sign(p.amount) * Math.abs(input.amount), attachments: input.attachments ?? [], date: input.date, note: p.name, rate: stamp(data, p.accountId), voided: false } },
       { e: "planned", k: p.id, v: { remaining, nextDate: step, active: p.frequency !== "once" && remaining !== 0 } },
     ] };
   }

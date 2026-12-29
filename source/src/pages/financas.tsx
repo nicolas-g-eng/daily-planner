@@ -48,7 +48,7 @@ export default function Finance() {
         <h1 className={s.title}>Nosso dinheiro</h1>
         <button className={`${s.btn} ${s.main_btn}`} onClick={() => setEntry({})} disabled={!data.accounts.length}>Novo lançamento</button>
       </header>
-      <Who3 label="De quem são os números" value={who} onChange={pick} />
+      <Who3 label="Ver entradas e saídas de" value={who} onChange={pick} />
       <nav className={c.tabs} aria-label="Seções de finanças">
         {tabs.map(([id, label]) => <Link key={id} to={`/financas?aba=${id}`} aria-current={current === id || (tool && id === "ferramentas") ? "page" : undefined} ref={(el) => { if (el && current === id) el.scrollIntoView({ block: "nearest", inline: "nearest" }); }}>{label}</Link>)}
       </nav>
