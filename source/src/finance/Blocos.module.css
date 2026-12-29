@@ -1,0 +1,11 @@
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--spacing-4); align-items: start; }
+.block { display: flex; flex-direction: column; gap: 8px; }
+.block strong { font: 700 1.7rem var(--font-family-display); font-variant-numeric: tabular-nums; }
+.block small { color: var(--muted-foreground); }
+.inout { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 0; font-size: 0.85rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.lines summary { cursor: pointer; font-size: 0.82rem; color: var(--muted-foreground); }
+.lines div { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 0.8rem; }
+.lines b { white-space: nowrap; }
+.title { display: flex; justify-content: space-between; align-items: center; margin: var(--spacing-2) 0 0; font: 700 1.1rem var(--font-family-display); }
+.free { font-size: 1.15rem; font-weight: 700; }

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router";
-import { PiggyBank, HeartHandshake, Eye, EyeOff, CalendarDays, Target, Wallet, Repeat, Settings, Cloud, CloudOff, RefreshCw, CloudAlert, Plus } from "lucide-react";
+import { PiggyBank, Heart, Eye, EyeOff, CalendarDays, Target, Wallet, Repeat, Settings, Cloud, CloudOff, RefreshCw, CloudAlert, Plus } from "lucide-react";
 import { Toaster } from "sonner";
 import s from "./Shell.module.css";
 import { usePlanner } from "../helpers/usePlanner";
@@ -9,7 +9,7 @@ import { Palette } from "./Palette";
 import { Who } from "./Who";
 import { Rings } from "./Couple";
 
-const links = [["/", "Nós", HeartHandshake], ["/planos", "Planos", Target], ["/calendario", "Datas", CalendarDays], ["/financas", "Dinheiro", Wallet], ["/metas", "Metas", PiggyBank], ["/habitos", "Hábitos", Repeat]] as const;
+const links = [["/", "Nós", Heart], ["/planos", "Planos", Target], ["/calendario", "Datas", CalendarDays], ["/financas", "Dinheiro", Wallet], ["/metas", "Metas", PiggyBank], ["/habitos", "Hábitos", Repeat]] as const;
 
 
 const icons = { off: CloudOff, ok: Cloud, syncing: RefreshCw, pending: RefreshCw, error: CloudAlert };

@@ -4,12 +4,12 @@ import { usePlanner } from "../helpers/usePlanner";
 import { personName, type Owner, type Person } from "../helpers/people";
 import k from "./Couple.module.css";
 
-/** duas alianças entrelaçadas */
+/** o símbolo do app: um coração com a linha de um gráfico subindo */
 export const Rings = ({ size = 34 }: { size?: number }) => (
-  <svg width={size} height={size * 0.7} viewBox="0 0 60 42" aria-hidden="true" fill="none" strokeWidth="5.5">
-    <circle cx="21" cy="21" r="17" stroke="var(--person-a)" />
-    <circle cx="39" cy="21" r="17" stroke="var(--person-b)" />
-    <path d="M30 6.6a17 17 0 0 1 8 14.4" stroke="var(--person-a)" />
+  <svg width={size * 0.85} height={size * 0.85} viewBox="92 108 328 310" aria-hidden="true">
+    <path d="M256 418C170 358 92 288 92 204c0-55 42-96 93-96 31 0 56 15 71 40 15-25 40-40 71-40 51 0 93 41 93 96 0 84-78 154-164 214z" fill="var(--person-b)" />
+    <path d="M92 204c0-55 42-96 93-96 31 0 56 15 71 40 15-25 40-40 71-40 51 0 93 41 93 92L322 268l-62-48-134 103C105 285 92 246 92 204z" fill="var(--person-a)" />
+    <path d="M110 336l150-116 62 48 110-68" fill="none" stroke="var(--background)" strokeWidth="30" strokeLinejoin="round" />
   </svg>
 );
 

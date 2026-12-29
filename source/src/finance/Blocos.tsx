@@ -1,0 +1,173 @@
+/* O dinheiro em blocos: conta, crédito, reservas e cada tipo de gasto, com o que entrou e saiu de cada um. */
+import React, { useState } from "react";
+import { Link } from "react-router";
+import { toast } from "sonner";
+import { planner } from "../helpers/planner";
+import { Meter } from "../components/Charts";
+import { FormDialog, type FormSpec } from "../components/FormDialog";
+import { RecordSheet, type Entry } from "../components/RecordSheet";
+import { type Api, run } from "../lib/forms";
+import s from "../components/Shell.module.css";
+import b from "./Blocos.module.css";
+
+const short = (d: string) => planner.br(d).slice(0, 5);
+type Line = { date: string; name: string; value: number };
+
+const Lines = ({ list, empty }: { list: Line[]; empty: string }) => (
+  <details className={b.lines}>
+    <summary>Ver o que entrou e saiu ({list.length})</summary>
+    {!list.length && <p className={s.muted}>{empty}</p>}
+    {list.slice(0, 30).map((x, i) => <div key={i}><span>{short(x.date)} {x.name}</span><b className={x.value > 0 ? s.good : ""}>{x.value > 0 ? "+" : "−"}{planner.money(Math.abs(x.value))}</b></div>)}
+  </details>
+);
+const InOut = ({ list }: { list: Line[] }) => (
+  <p className={b.inout}>
+    <span>Entrou <b className={s.good}>{planner.money(list.reduce((t, x) => t + Math.max(0, x.value), 0))}</b></span>
+    <span>Saiu <b>{planner.money(list.reduce((t, x) => t + Math.max(0, -x.value), 0))}</b></span>
+  </p>
+);
+
+export default function Blocos({ api }: { api: Api }) {
+  const { data, save, act } = api;
+  const [form, setForm] = useState<FormSpec>(null);
+  const [entry, setEntry] = useState<Entry>(null);
+  const today = planner.today();
+  const month = planner.range("month", today);
+
+  const open = data.accounts.filter((a) => !a.archived);
+  const cards = open.filter((a) => a.type === "cartao");
+  const cash = open.filter((a) => a.type !== "cartao" && !/reserva/i.test(a.name));
+  const linesOf = (ids: Set<string>): Line[] => data.records
+    .filter((r) => !r.voided && ids.has(r.accountId ?? "") && r.date.slice(0, 10) >= month.start && r.date.slice(0, 10) <= month.end)
+    .map((r) => ({ date: r.date, name: r.transferId ? "Passagem entre contas" : r.payee || r.note || data.categories.find((c) => c.id === r.categoryId)?.name || "Sem nome", value: r.amount }))
+    .sort((x, y) => y.date.localeCompare(x.date));
+  const cashLines = linesOf(new Set(cash.map((a) => a.id)));
+  const cardLines = linesOf(new Set(cards.map((a) => a.id)));
+  const inCash = cash.reduce((t, a) => t + planner.balance(data, a), 0);
+  const owed = Math.max(0, -cards.reduce((t, a) => t + planner.balance(data, a), 0));
+
+  const reserves = data.moneyGoals.filter((g) => !g.closed && g.kind === "goal");
+  const saved = reserves.reduce((t, g) => t + g.current, 0);
+  const perMonth = reserves.reduce((t, g) => t + (g.perMonth ?? 0), 0);
+  const spending = data.budgets.filter((x) => !x.archived && x.period === "month");
+
+  // um mês "normal": o que entra, o que é fixo e o que já está separado; parcela que só começa depois não entra antes da hora
+  const at = (ahead: number) => {
+    const end = planner.range("month", planner.addMonths(month.start, ahead)).end;
+    const x = planner.surplus({ ...data, planned: data.planned.filter((p) => p.nextDate <= end) }, 0);
+    return { ...x, name: planner.range("month", end).label, free: x.value - perMonth };
+  };
+  const next = at(1), later = at(2);
+
+  const move = (g: planner.MoneyGoal, sign: 1 | -1) => setForm({
+    title: `${sign > 0 ? "Guardar em" : "Tirar de"} ${g.name}`,
+    fields: [{ name: "value", label: "Quanto?", type: "money" }, { name: "date", label: "Quando?", type: "date", date: "past" }],
+    initial: { value: sign > 0 ? g.perMonth ?? "" : "", date: today },
+    onSubmit: ({ value, date }) => {
+      const v = Math.abs(value) * sign;
+      if (!v) { toast.error("Informe o valor."); return Promise.reject(new Error()); }
+      if (g.current + v < 0) { toast.error(`Só tem ${planner.money(g.current)} guardado.`); return Promise.reject(new Error()); }
+      return save("moneyGoals", { current: g.current + v, moves: [...(g.moves ?? []), { date, value: v }] }, g.id);
+    },
+  });
+  const plan = (g?: planner.MoneyGoal) => setForm({
+    title: g ? g.name : "Nova reserva",
+    fields: [
+      { name: "name", label: "Para quê?", suggest: ["Reserva de emergência", "Manutenção do carro", "Viagem", "Presentes"].map((label) => ({ label })) },
+      { name: "perMonth", label: "Quanto guardar todo mês?", type: "money" },
+      { name: "target", label: "Quanto quer juntar no total?", type: "money" },
+    ],
+    initial: g ? { ...g } : {},
+    onSubmit: (v) => save("moneyGoals", g ? v : { ...v, kind: "goal", current: 0, owner: "ab", closed: false }, g?.id),
+  });
+  const limit = (x?: planner.Budget) => setForm({
+    title: x ? x.name : "Novo bloco de gasto",
+    fields: [
+      { name: "name", label: "Nome" },
+      { name: "amount", label: "Quanto separar por mês?", type: "money" },
+      ...(x ? [] : [{ name: "categoryIds", label: "Que gastos contam?", type: "multi" as const, options: data.categories.filter((c) => !c.archived).map((c): [string, string] => [c.id, c.name]) }]),
+    ],
+    initial: x ? { ...x } : {},
+    onSubmit: (v) => save("budgets", x ? v : { ...v, period: "month", accountIds: [], labels: [], archived: false }, x?.id),
+  });
+
+  return (
+    <>
+      <div className={b.grid}>
+        <section className={`${s.card} ${b.block}`}>
+          <h2>Conta</h2>
+          <strong className={inCash < 0 ? s.bad : ""}>{planner.money(inCash)}</strong>
+          <InOut list={cashLines} />
+          <Lines list={cashLines} empty="Nada neste mês." />
+        </section>
+        <section className={`${s.card} ${b.block}`}>
+          <h2>Crédito</h2>
+          <strong>{planner.money(owed)}</strong>
+          <small>{owed ? `fatura a pagar${cards[0]?.dueDay ? `, vence dia ${cards[0].dueDay}` : ""}` : "nada a pagar"}</small>
+          <Lines list={cardLines} empty="Nada no cartão neste mês." />
+        </section>
+        <section className={`${s.card} ${b.block}`}>
+          <h2>Reservas</h2>
+          <strong>{planner.money(saved)}</strong>
+          <small>{perMonth ? `guardando ${planner.money(perMonth)} por mês` : "defina quanto guardar por mês abaixo"}</small>
+        </section>
+      </div>
+
+      <section className={s.card}>
+        <h2>Quanto entra e quanto sobra <Link to="/financas?aba=pagar">ver contas</Link></h2>
+        <div className={s.row}><span className={s.grow}>Entra por mês</span><b className={s.good}>{planner.money(next.income)}</b></div>
+        <div className={s.row}><span className={s.grow}>Contas fixas e parcelas</span><b>−{planner.money(next.bills)}</b></div>
+        <div className={s.row}><span className={s.grow}>Separado nos blocos de gasto</span><b>−{planner.money(next.envelopes)}</b></div>
+        <div className={s.row}><span className={s.grow}>Vai para as reservas</span><b>−{planner.money(perMonth)}</b></div>
+        <div className={`${s.row} ${b.free}`}><span className={s.grow}>{next.free >= 0 ? `Livre em ${next.name}` : `Falta em ${next.name}`}</span><b className={next.free < 0 ? s.bad : s.good}>{planner.money(Math.abs(next.free))}</b></div>
+        {Math.abs(later.free - next.free) >= 1 && <p className={later.free < 0 ? s.bad : s.muted}>A partir de {later.name}: {later.free >= 0 ? `livre ${planner.money(later.free)}` : `faltam ${planner.money(-later.free)}`}.</p>}
+      </section>
+
+      <h2 className={b.title}>Para gastar este mês <button className={s.btn} onClick={() => limit()}>Novo bloco</button></h2>
+      <div className={b.grid}>
+        {spending.map((x) => {
+          const used = planner.spent(data, x);
+          const list = data.records.filter((r) => !r.voided && !r.transferId && !r.neutral && r.date.slice(0, 10) >= month.start && r.date.slice(0, 10) <= month.end
+            && (!x.categoryIds.length || (r.categoryId && x.categoryIds.includes(r.categoryId))) && (!x.accountIds.length || x.accountIds.includes(r.accountId)) && (!x.labels.length || r.labels.some((l) => x.labels.includes(l))))
+            .map((r) => ({ date: r.date, name: r.payee || r.note || "Sem nome", value: r.amount })).sort((p, q) => q.date.localeCompare(p.date));
+          return (
+            <section key={x.id} className={`${s.card} ${b.block}`}>
+              <h2>{x.name}</h2>
+              <strong className={used > x.amount ? s.bad : ""}>{planner.money(Math.abs(x.amount - used))}</strong>
+              <small>{used > x.amount ? "passou do separado" : "ainda dá para gastar"}</small>
+              <Meter value={used} max={x.amount} over={used > x.amount} />
+              <small>gastou {planner.money(used)} de {planner.money(x.amount)}</small>
+              <div className={b.actions}>
+                <button className={`${s.btn} ${s.main_btn}`} onClick={() => setEntry({ preset: { kind: "out", categoryId: x.categoryIds[0] ?? "" } })} disabled={!x.categoryIds.length}>Gastei</button>
+                <button className={s.btn} onClick={() => limit(x)}>Mudar valor</button>
+              </div>
+              <Lines list={list} empty="Nenhum gasto neste mês." />
+            </section>
+          );
+        })}
+      </div>
+
+      <h2 className={b.title}>Reservas <button className={s.btn} onClick={() => plan()}>Nova reserva</button></h2>
+      <div className={b.grid}>
+        {reserves.map((g) => (
+          <section key={g.id} className={`${s.card} ${b.block}`}>
+            <h2>{g.name}</h2>
+            <strong>{planner.money(g.current)}</strong>
+            <small>de {planner.money(g.target)}</small>
+            <Meter value={g.current} max={g.target} over={false} />
+            <small>{g.perMonth ? `${planner.money(g.perMonth)} por mês` : "sem valor mensal ainda"}</small>
+            <div className={b.actions}>
+              <button className={`${s.btn} ${s.main_btn}`} onClick={() => move(g, 1)}>Guardar</button>
+              <button className={s.btn} onClick={() => move(g, -1)}>Tirar</button>
+              <button className={s.btn} onClick={() => plan(g)}>{g.perMonth ? "Mudar" : "Definir por mês"}</button>
+            </div>
+            <Lines list={[...(g.moves ?? [])].reverse().map((m) => ({ date: m.date, name: m.value > 0 ? "Guardado" : "Retirado", value: m.value }))} empty="Nada guardado ou retirado por aqui ainda." />
+          </section>
+        ))}
+        {!reserves.length && <div className={s.empty}>Nenhuma reserva ainda.</div>}
+      </div>
+      <FormDialog spec={form} close={() => setForm(null)} />
+      <RecordSheet api={{ data, save, act }} entry={entry} close={() => setEntry(null)} />
+    </>
+  );
+}

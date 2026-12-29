@@ -17,7 +17,7 @@ import Simulador from "../finance/Simulador";
 import Relatorios from "../finance/Relatorios";
 import Importar from "../finance/Importar";
 import Mais from "../finance/Mais";
-import Simples from "../finance/Simples";
+import Blocos from "../finance/Blocos";
 import Ferramentas, { tools } from "../finance/Ferramentas";
 import { useConfig, setConfig } from "../lib/config";
 
@@ -55,8 +55,8 @@ export default function Finance() {
       {tool && <p className={s.muted}><b>{tool[1]}.</b> {tool[2]}</p>}
       {current === "ferramentas" ? <Ferramentas /> : empty && current !== "mais" ? (
         <div className={s.card}><div className={s.empty}>{who === "ab" ? "Ainda não há contas." : `${personName(data, who)} ainda não tem conta cadastrada.`} <Link to="/financas?aba=mais">Crie uma conta</Link> ou traga os dados em <Link to="/ajustes">Ajustes</Link>.</div></div>
-      ) : simple ? <Simples data={view} more={() => setConfig({ money: "completo" })} /> : <>
-        {current === "resumo" && <p><button className={s.btn} onClick={() => setConfig({ money: "simples" })}>Voltar ao resumo simples</button></p>}
+      ) : simple ? <><Blocos api={api} /><button className={s.btn} onClick={() => setConfig({ money: "completo" })}>Ver todos os gráficos e a comparação de nós dois</button></> : <>
+        {current === "resumo" && <p><button className={s.btn} onClick={() => setConfig({ money: "simples" })}>Voltar aos blocos</button></p>}
         {who === "ab" && current === "resumo" && <Casal data={data} />}
         <View api={api} key={who + current + (params.get("f") ?? "") + (params.get("conta") ?? "")} />
       </>}
