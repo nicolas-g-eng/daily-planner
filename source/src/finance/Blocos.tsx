@@ -91,8 +91,13 @@ export default function Blocos({ api }: { api: Api }) {
   });
 
   return (
-    <>
+    <div className={b.page}>
       <div className={b.grid}>
+        <section className={`${s.card} ${b.block}`}>
+          <h2>Livre</h2>
+          <strong className={next.free < 0 ? s.bad : s.good}>{planner.money(next.free)}</strong>
+          <small>por mês, para fazer o que quiserem (depois das contas, blocos e reservas)</small>
+        </section>
         <section className={`${s.card} ${b.block}`}>
           <h2>Conta conjunta</h2>
           <strong className={inCash < 0 ? s.bad : ""}>{planner.money(inCash)}</strong>
@@ -186,6 +191,6 @@ export default function Blocos({ api }: { api: Api }) {
       </div>
       <FormDialog spec={form} close={() => setForm(null)} />
       <RecordSheet api={{ data, save, act }} entry={entry} close={() => setEntry(null)} />
-    </>
+    </div>
   );
 }

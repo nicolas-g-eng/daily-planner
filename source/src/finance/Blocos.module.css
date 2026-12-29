@@ -15,3 +15,4 @@
 .people th:first-child { text-align: left; }
 .people thead th { font-weight: 500; color: var(--muted-foreground); }
 .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--spacing-4); }
+.page { display: flex; flex-direction: column; gap: var(--spacing-4); margin-bottom: var(--spacing-4); }

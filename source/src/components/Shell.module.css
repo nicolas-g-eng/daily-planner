@@ -73,3 +73,6 @@
 /* quadros de alturas diferentes se encaixam em colunas, sem buracos */
 .flow { columns: 22rem; column-gap: var(--spacing-4); }
 .flow > * { break-inside: avoid; margin-bottom: var(--spacing-4); }
+
+/* nada encostado: o que vem depois da barra de filtros respira */
+.tools + * { margin-top: var(--spacing-3); }
