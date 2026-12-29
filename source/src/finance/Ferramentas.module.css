@@ -1,0 +1,5 @@
+.list { display: grid; gap: var(--spacing-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+.item { display: flex; gap: var(--spacing-3); align-items: center; color: inherit; text-decoration: none; }
+.item svg { color: var(--primary); flex: none; }
+.item b { display: block; }
+.item small { display: block; color: var(--muted-foreground); font-size: 0.8rem; }

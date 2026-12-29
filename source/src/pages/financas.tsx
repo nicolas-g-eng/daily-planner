@@ -17,12 +17,17 @@ import Simulador from "../finance/Simulador";
 import Relatorios from "../finance/Relatorios";
 import Importar from "../finance/Importar";
 import Mais from "../finance/Mais";
+import Simples from "../finance/Simples";
+import Ferramentas, { tools } from "../finance/Ferramentas";
+import { useConfig, setConfig } from "../lib/config";
 
-const tabs = { resumo: ["Resumo", Resumo], pagar: ["Pagar e receber", Pagar], extrato: ["Lançamentos", Extrato], envelopes: ["Envelopes", Envelopes], comprar: ["Simulador", Simulador], relatorios: ["Relatórios", Relatorios], importar: ["Importar extrato", Importar], mais: ["Contas e mais", Mais] } as const;
+const views = { resumo: Resumo, pagar: Pagar, extrato: Extrato, mais: Mais, envelopes: Envelopes, comprar: Simulador, relatorios: Relatorios, importar: Importar } as const;
+const tabs: [string, string][] = [["resumo", "Resumo"], ["pagar", "Pagar e receber"], ["extrato", "Gastos e entradas"], ["mais", "Contas"], ["ferramentas", "Ferramentas"]];
 
 export default function Finance() {
   const { data, error, act, save } = usePlanner();
   const [params] = useSearchParams();
+  const cfg = useConfig();
   const [entry, setEntry] = useState<Entry>(null);
   const [who, setWho] = useState<Owner>(() => { try { return (sessionStorage.getItem("nk-fin") as Owner) || "ab"; } catch { return "ab"; } });
   const pick = (o: Owner) => { setWho(o); try { sessionStorage.setItem("nk-fin", o); } catch { /* só não lembra */ } };
@@ -30,8 +35,10 @@ export default function Finance() {
   if (!data) return <Skeleton style={{ height: "24rem" }} />;
   const view = scope(data, who);
   const api: Api = { data: view, act, save };
-  const current = (params.get("aba") ?? "resumo") as keyof typeof tabs;
-  const [, View] = tabs[current] ?? tabs.resumo;
+  const current = params.get("aba") ?? "resumo";
+  const View = views[current as keyof typeof views] ?? Resumo;
+  const tool = tools.find(([id]) => id === current);
+  const simple = current === "resumo" && cfg.money === "simples";
   const empty = !view.accounts.length;
 
   return (
@@ -43,11 +50,13 @@ export default function Finance() {
       </header>
       <Who3 label="De quem são os números" value={who} onChange={pick} />
       <nav className={c.tabs} aria-label="Seções de finanças">
-        {Object.entries(tabs).map(([id, [label]]) => <Link key={id} to={`/financas?aba=${id}`} aria-current={current === id ? "page" : undefined} ref={(el) => { if (el && current === id) el.scrollIntoView({ block: "nearest", inline: "nearest" }); }}>{label}</Link>)}
+        {tabs.map(([id, label]) => <Link key={id} to={`/financas?aba=${id}`} aria-current={current === id || (tool && id === "ferramentas") ? "page" : undefined} ref={(el) => { if (el && current === id) el.scrollIntoView({ block: "nearest", inline: "nearest" }); }}>{label}</Link>)}
       </nav>
-      {empty && current !== "mais" ? (
+      {tool && <p className={s.muted}><b>{tool[1]}.</b> {tool[2]}</p>}
+      {current === "ferramentas" ? <Ferramentas /> : empty && current !== "mais" ? (
         <div className={s.card}><div className={s.empty}>{who === "ab" ? "Ainda não há contas." : `${personName(data, who)} ainda não tem conta cadastrada.`} <Link to="/financas?aba=mais">Crie uma conta</Link> ou traga os dados em <Link to="/ajustes">Ajustes</Link>.</div></div>
-      ) : <>
+      ) : simple ? <Simples data={view} more={() => setConfig({ money: "completo" })} /> : <>
+        {current === "resumo" && <p><button className={s.btn} onClick={() => setConfig({ money: "simples" })}>Voltar ao resumo simples</button></p>}
         {who === "ab" && current === "resumo" && <Casal data={data} />}
         <View api={api} key={who + current + (params.get("f") ?? "") + (params.get("conta") ?? "")} />
       </>}

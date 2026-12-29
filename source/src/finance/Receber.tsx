@@ -1,10 +1,9 @@
 /* Tudo que está planejado para entrar, num lugar só: o que falta e o que já chegou no mês. */
 import React, { useState } from "react";
-import { toast } from "sonner";
 import { Plus } from "lucide-react";
 import { planner } from "../helpers/planner";
 import { FormDialog, type FormSpec } from "../components/FormDialog";
-import { type Api, run, plannedForm, payForm } from "../lib/forms";
+import { type Api, run, plannedForm, payForm, undoPay } from "../lib/forms";
 import { config } from "../lib/config";
 import s from "../components/Shell.module.css";
 import k from "./Receber.module.css";
@@ -25,15 +24,10 @@ export default function Receber({ api }: { api: Api }) {
   const total = due.reduce((t, d) => t + d.brl, 0) + debts.reduce((t, g) => t + g.target - g.current, 0);
   const groups = [...new Set(due.map((d) => (d.date < today ? "late" : d.date.slice(0, 7))))];
 
-  /** um toque confirma pelo valor e data de hoje; dá para desfazer */
+  /** valor que muda (salário, vale) confere antes; o resto é um toque. Os dois dão para desfazer. */
   const receive = (p: planner.Planned) => {
-    const before = { nextDate: p.nextDate, remaining: p.remaining, active: true };
-    const id = `pay-${p.id}-${p.nextDate}`;
-    const done = () => toast.success(`Recebido: ${p.name}.`, { action: { label: "Desfazer", onClick: () => run(save("records", { voided: true }, id).then(() => save("planned", before, p.id))) } });
-    // valor que muda (salário, vale): confere antes
-    const spec = p.check ? payForm(api, p) : null;
-    if (spec) setForm({ ...spec, onSubmit: (v) => spec.onSubmit(v).then(done) });
-    else run(act({ op: "pay", id: p.id, date: today }).then(done));
+    if (p.check) setForm(payForm(api, p));
+    else run(act({ op: "pay", id: p.id, date: today }).then(() => undoPay(api, p, "Recebido")));
   };
 
   return (

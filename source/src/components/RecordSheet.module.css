@@ -31,3 +31,9 @@
 .again button { flex: none; max-width: 11rem; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--secondary); color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
 .again b { font-size: 0.8rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .again small { color: var(--muted-foreground); font-size: 0.72rem; }
+
+.pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.pad button { min-height: 2.3rem; border: 0; border-radius: var(--radius); background: var(--secondary); color: var(--foreground); font: 600 1.15rem var(--font-family-base); cursor: pointer; }
+.pad button:active { background: color-mix(in srgb, var(--primary) 30%, transparent); }
+.summary { align-self: center; border: 0; background: none; color: var(--muted-foreground); font: 500 0.85rem var(--font-family-base); cursor: pointer; }
+.summary u { color: var(--primary); margin-left: 6px; }

@@ -4,7 +4,21 @@ import { act, getSnapshot, subscribe } from "../lib/store";
 import type { InputType, SaveEntity } from "../lib/actions";
 
 const run = (input: InputType) => act(input).catch((e: Error) => { toast.error(e.message); throw e; });
-const save = (entity: SaveEntity, values: Record<string, unknown>, id?: string) => run({ op: "save", entity, values, id });
+/* o que some da tela ao tocar sempre pode voltar */
+const removing: Partial<Record<SaveEntity, string>> = { habits: "archived", budgets: "archived", items: "archived", moneyGoals: "archived", events: "archived", planned: "active" };
+const save = (entity: SaveEntity, values: Record<string, unknown>, id?: string) => {
+  const flag = removing[entity];
+  const gone = flag && (flag === "active" ? values.active === false : values[flag] === true || (entity === "moneyGoals" && values.closed === true));
+  const data = getSnapshot().data;
+  const before = gone && id ? (data?.[entity as "habits"] as { id: string }[] | undefined)?.find((x) => x.id === id) as Record<string, unknown> | undefined : undefined;
+  return run({ op: "save", entity, values, id }).then((r) => {
+    if (before) {
+      const back = Object.fromEntries(Object.keys(values).map((k) => [k, before[k] ?? (k === "active" ? true : false)]));
+      toast.success(`${String(before.name ?? before.title ?? "Item")}: feito.`, { duration: 8000, action: { label: "Desfazer", onClick: () => void run({ op: "save", entity, values: back, id }).catch(() => {}) } });
+    }
+    return r;
+  });
+};
 
 export function usePlanner() {
   const { data, error, status, remote } = useSyncExternalStore(subscribe, getSnapshot);

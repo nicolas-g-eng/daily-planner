@@ -1,5 +1,6 @@
 /* Uma tela só para lançar e editar, como no Wallet: valor grande, categorias em ícones, contas em botões. */
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { DateField } from "./DateField";
 import { toast } from "sonner";
 import { Dialog, DialogContent } from "./Dialog";
 import { AttachField } from "./Attachments";
@@ -14,6 +15,7 @@ export type Kind = "out" | "in" | "transfer";
 /** record = editar; preset = novo, com campos já preenchidos */
 export type Entry = { record?: planner.Rec; preset?: Record<string, any>; kind?: Kind } | null;
 
+const quick_ = (rec: unknown, kind: Kind) => !rec && kind !== "transfer";
 const Body = ({ api, entry, close }: { api: Api; entry: NonNullable<Entry>; close: () => void }) => {
   const { data, save, act } = api;
   const rec = entry.record;
@@ -41,6 +43,8 @@ const Body = ({ api, entry, close }: { api: Api; entry: NonNullable<Entry>; clos
   const [files, setFiles] = useState<planner.Attachment[]>(rec?.attachments ?? preset.attachments ?? []);
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const [change, setChange] = useState(false);
   const [monthly, setMonthly] = useState(false);
 
   // as categorias que você mais usa neste tipo aparecem primeiro
@@ -48,6 +52,7 @@ const Body = ({ api, entry, close }: { api: Api; entry: NonNullable<Entry>; clos
   for (const x of data.records.slice(0, 400)) if (x.categoryId && !x.voided && !x.transferId && (kind === "in" ? x.amount > 0 : x.amount < 0)) uses.set(x.categoryId, (uses.get(x.categoryId) ?? 0) + 1);
   const known = new Set(catOptions(data).map(([id]) => id));
   const top = [...uses].sort((a, b) => b[1] - a[1]).map(([id]) => id).filter((id) => known.has(id) && !/sem identifica|unknown|desconhecid/i.test(catName(data, id))).slice(0, 7);
+  for (const [id] of catOptions(data)) { if (top.length >= 7) break; if (!top.includes(id)) top.push(id); }
   if (category && !top.includes(category) && known.has(category)) top.unshift(category);
 
   // o que se repete vira um toque: os lançamentos mais comuns de quem está usando
@@ -61,12 +66,6 @@ const Body = ({ api, entry, close }: { api: Api; entry: NonNullable<Entry>; clos
     if (g) g.n++; else groups.set(label(x).toLowerCase(), { rec: x, n: 1 });
   }
   const again = [...groups.values()].sort((a, b) => b.n - a.n).slice(0, 6).map((g) => g.rec);
-  const fill = (x: planner.Rec, value: boolean) => {
-    if (value) setAmount(Math.abs(x.amount).toFixed(2).replace(".", ","));
-    setPayee(label(x));
-    if (x.categoryId) setCategory(x.categoryId);
-    if (x.accountId) setAccount(x.accountId);
-  };
   const typedPayee = (v: string) => {
     setPayee(v);
     const hit = history.find((x) => label(x).toLowerCase() === v.trim().toLowerCase());
@@ -76,32 +75,47 @@ const Body = ({ api, entry, close }: { api: Api; entry: NonNullable<Entry>; clos
   const total = () => amount.split("+").reduce((t, x) => t + planner.num(x.trim() || "0"), 0);
   const clear = () => { setAmount(""); setPayee(""); setNote(""); setCategory(""); setLabels(""); setFiles([]); setNeutral(false); setMonthly(false); };
 
-  const submit = async (e: React.FormEvent, more = false) => {
+  type Over = { amount?: number; category?: string; account?: string; payee?: string };
+  const submit = async (e: { preventDefault: () => void }, more = false, over: Over = {}) => {
     e.preventDefault();
-    const n = total();
+    if (lock.current) return;
+    const n = over.amount ?? total();
+    const cat = over.category ?? category, acc = over.account ?? account, who = over.payee ?? payee;
     if (!(n > 0)) { toast.error("Digite um valor maior que zero."); return; }
-    setBusy(true);
+    lock.current = true; setBusy(true);
     try {
       if (kind === "transfer") {
         if (account === to) { toast.error("Escolha duas contas diferentes."); return; }
         await act({ op: "transfer", from: account, to, amount: n, date, note });
       } else {
         const value = kind === "out" ? -n : n;
-        const twin = !rec && data.records.find((x) => !x.voided && x.accountId === account && x.date.slice(0, 10) === date && Math.abs(x.amount - value) < 0.005);
+        const twin = !rec && data.records.find((x) => !x.voided && x.accountId === acc && x.date.slice(0, 10) === date && Math.abs(x.amount - value) < 0.005);
         if (twin && !confirm(`Já existe um lançamento de ${planner.money(value)} nessa data${twin.payee || twin.note ? ` (${twin.payee || twin.note})` : ""}. Lançar de novo?`)) return;
         // hora do banco é mantida quando a data não muda
         const keep = rec && rec.date.slice(0, 10) === date ? rec.date : date;
         const id = rec?.id ?? crypto.randomUUID();
-        await save("records", { accountId: account, categoryId: category || null, amount: value, date: keep, payee, note: category && category !== rec?.categoryId ? note.replace(/\s*\(?(sem identifica\S+|categoria a definir)\)?\.?/gi, "").trim() : note, neutral, attachments: files, labels: labels.split(",").map((x) => x.trim()).filter(Boolean), voided: rec?.voided ?? false }, id);
-        if (!rec && monthly) await save("planned", { name: payee || catName(data, category || null), amount: value, accountId: account, categoryId: category || null, nextDate: planner.addMonths(date, 1), frequency: "month", remaining: null, active: true, check: false, note: "" });
+        await save("records", { accountId: acc, categoryId: cat || null, amount: value, date: keep, payee: who, note: cat && cat !== rec?.categoryId ? note.replace(/\s*\(?(sem identifica\S+|categoria a definir)\)?\.?/gi, "").trim() : note, neutral, attachments: files, labels: labels.split(",").map((x) => x.trim()).filter(Boolean), voided: rec?.voided ?? false }, id);
+        if (!rec && monthly) await save("planned", { name: who || catName(data, cat || null), amount: value, accountId: acc, categoryId: cat || null, nextDate: planner.addMonths(date, 1), frequency: "month", remaining: null, active: true, check: false, note: "" });
         if (!rec) toast.success(`${kind === "out" ? "Gasto" : "Entrada"} de ${planner.money(n)} salvo.`, { action: { label: "Desfazer", onClick: () => run(save("records", { voided: true }, id)) } });
         else toast.success("Alteração salva.");
       }
       if (kind === "transfer") toast.success("Transferência salva.");
       if (more) clear(); else close();
-    } catch { /* o hook mostra o erro */ } finally { setBusy(false); }
+    } catch { /* o hook mostra o erro */ } finally { lock.current = false; setBusy(false); }
   };
 
+  // no lançamento novo, tocar na categoria já salva quando o valor está digitado
+  const quick = !rec && kind !== "transfer";
+  const tapCategory = (e: React.MouseEvent, id: string) => {
+    setAll(false);
+    if (quick && total() > 0) { setCategory(id); void submit(e, false, { category: id }); } else setCategory(category === id ? "" : id);
+  };
+  const press = (k: string) => setAmount((v) => {
+    if (k === "⌫") return v.slice(0, -1);
+    const part = v.split("+").pop()!;
+    if (k === ",") return part.includes(",") ? v : `${v}${part ? "" : "0"},`;
+    return /,\d\d$/.test(part) ? v : v + k;
+  });
   const accountRow = (label: string, value: string, set: (v: string) => void) => (
     <div className={r.group}><span>{label}</span><div className={r.chips}>{accounts.map(([id, name]) => <button type="button" key={id} aria-pressed={value === id} className={value === id ? r.on : ""} onClick={() => set(id)}>{name}</button>)}</div></div>
   );
@@ -125,45 +139,46 @@ const Body = ({ api, entry, close }: { api: Api; entry: NonNullable<Entry>; clos
       </div>
       <label className={`${r.amount} ${kind === "in" ? r.in : ""}`}>
         <span aria-hidden="true">{kind === "out" ? "−" : kind === "in" ? "+" : ""}{planner.currencyOf(data, account) === "BRL" ? "R$" : planner.currencyOf(data, account)}</span>
-        <input autoFocus={!rec} key="valor" inputMode="decimal" placeholder="0,00" aria-label="Valor" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <input autoFocus={!rec} key="valor" inputMode={quick_(rec, kind) ? "none" : "decimal"} placeholder="0,00" aria-label="Valor" value={amount} onChange={(e) => setAmount(e.target.value)} />
       </label>
 
-      {!rec && kind !== "transfer" && again.length > 0 && (
+      {quick && !amount && again.length > 0 && (
         <div className={r.group}>
-          <span>Repetir um de sempre</span>
-          <div className={r.again}>{again.map((x) => <button type="button" key={x.id} onClick={() => fill(x, true)}><b>{label(x)}</b><small>{planner.money(Math.abs(x.amount))}</small></button>)}</div>
+          <span>Os de sempre (um toque já salva)</span>
+          <div className={r.again}>{again.map((x) => <button type="button" key={x.id} disabled={busy} onClick={(e) => void submit(e, false, { amount: Math.abs(x.amount), category: x.categoryId ?? "", account: x.accountId ?? account, payee: label(x) })}><b>{label(x)}</b><small>{planner.money(Math.abs(x.amount))}</small></button>)}</div>
         </div>
       )}
-      {kind !== "transfer" && <label className={r.group}><span>{kind === "out" ? "Onde ou com quem" : "De quem"}</span><input className={s.field} list="quem" value={payee} onChange={(e) => typedPayee(e.target.value)} placeholder="opcional, completa a categoria sozinho" /><datalist id="quem">{[...groups.values()].slice(0, 40).map((g) => <option key={g.rec.id} value={label(g.rec)} />)}</datalist></label>}
+      {quick && (
+        <>
+          <button type="button" className={r.summary} aria-expanded={change} onClick={() => setChange(!change)}>{accounts.find(([id]) => id === account)?.[1]} · {date === today ? "hoje" : date === yesterday ? "ontem" : planner.br(date)} <u>{change ? "pronto" : "mudar"}</u></button>
+          {change && accountRow("Conta", account, setAccount)}
+          {change && <div className={r.group}><span>Data</span><DateField label="Data" mode="past" value={date} onChange={(v) => setDate(v || today)} /></div>}
+          <div className={r.pad}>{["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "⌫"].map((k) => <button type="button" key={k} aria-label={k === "⌫" ? "Apagar número" : k} onClick={() => press(k)}>{k}</button>)}</div>
+        </>
+      )}
 
       {kind !== "transfer" && (
         <div className={r.group}>
-          <span>Categoria{category ? `: ${catName(data, category)}` : ""}</span>
+          <span>{quick ? "Toque na categoria e já salva" : `Categoria${category ? `: ${catName(data, category)}` : ""}`}</span>
           <div className={r.cats}>
-            {top.map((id) => <button type="button" key={id} aria-pressed={category === id} className={category === id ? r.on : ""} onClick={() => setCategory(category === id ? "" : id)}><CatDot data={data} category={id} /><small>{catName(data, id)}</small></button>)}
-            <button type="button" aria-expanded={all} onClick={() => setAll(!all)}><span className={r.more}>…</span><small>Todas</small></button>
+            {top.map((id) => <button type="button" key={id} disabled={busy} aria-pressed={category === id} className={category === id ? r.on : ""} onClick={(e) => tapCategory(e, id)}><CatDot data={data} category={id} /><small>{catName(data, id)}</small></button>)}
+            <button type="button" aria-expanded={all} onClick={() => setAll(!all)}><span className={r.more}>…</span><small>Outras</small></button>
           </div>
           {all && <select className={s.field} aria-label="Todas as categorias" value={category} onChange={(e) => { setCategory(e.target.value); setAll(false); }}><option value="">Sem categoria</option>{catOptions(data).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
         </div>
       )}
 
-      {accountRow(kind === "transfer" ? "De" : "Conta", account, setAccount)}
+      {!quick && accountRow(kind === "transfer" ? "De" : "Conta", account, setAccount)}
       {kind === "transfer" && accountRow("Para", to, setTo)}
-
-      <div className={r.group}>
-        <span>Data</span>
-        <div className={r.chips}>
-          {([[today, "Hoje"], [yesterday, "Ontem"]] as [string, string][]).map(([d, l]) => <button type="button" key={l} aria-pressed={date === d} className={date === d ? r.on : ""} onClick={() => setDate(d)}>{l}</button>)}
-          <input type="date" className={s.field} aria-label="Outra data" required value={date} onChange={(e) => setDate(e.target.value)} />
-        </div>
-      </div>
-
-      {!rec && kind !== "transfer" && <label className={r.check}><input type="checkbox" checked={monthly} onChange={(e) => setMonthly(e.target.checked)} />Repete todo mês (entra em "A pagar")</label>}
-      <label className={r.group}><span>Observação</span><input className={s.field} value={note} onChange={(e) => setNote(e.target.value)} placeholder="opcional" /></label>
+      {!quick && <div className={r.group}><span>Data</span><DateField label="Data" mode="past" value={date} onChange={(v) => setDate(v || today)} /></div>}
+      {kind === "transfer" && <label className={r.group}><span>Observação</span><input className={s.field} value={note} onChange={(e) => setNote(e.target.value)} placeholder="opcional" /></label>}
 
       {kind !== "transfer" && (
-        <details className={r.extra} open={!!(files.length || labels || neutral)}>
-          <summary>Comprovante, rótulos e mais</summary>
+        <details className={r.extra} open={!!rec}>
+          <summary>Mais detalhes</summary>
+          <label className={r.group}><span>{kind === "out" ? "Onde ou com quem" : "De quem"}</span><input className={s.field} list="quem" value={payee} onChange={(e) => typedPayee(e.target.value)} placeholder="opcional, completa a categoria sozinho" /><datalist id="quem">{[...groups.values()].slice(0, 40).map((g) => <option key={g.rec.id} value={label(g.rec)} />)}</datalist></label>
+          {!rec && <label className={r.check}><input type="checkbox" checked={monthly} onChange={(e) => setMonthly(e.target.checked)} />Repete todo mês (entra em "A pagar")</label>}
+          <label className={r.group}><span>Observação</span><input className={s.field} value={note} onChange={(e) => setNote(e.target.value)} placeholder="opcional" /></label>
           <div className={r.group}><span>Comprovante</span><AttachField value={files} onChange={setFiles} /></div>
           <label className={r.group}><span>Rótulos, separados por vírgula</span><input className={s.field} value={labels} onChange={(e) => setLabels(e.target.value)} /></label>
           <label className={r.check}><input type="checkbox" checked={neutral} onChange={(e) => setNeutral(e.target.checked)} />É ajuste ou repasse, não conta como gasto nem ganho</label>

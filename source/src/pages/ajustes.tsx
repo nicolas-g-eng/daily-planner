@@ -78,6 +78,7 @@ export default function Settings() {
         <section className={s.card}>
           <h2>Do seu jeito</h2>
           {choice("Ao abrir o app, ir para", cfg.start, [["/", "Nós"], ["/planos", "Planos"], ["/calendario", "Datas"], ["/financas", "Dinheiro"], ["/metas", "Metas"]], (start) => setConfig({ start }))}
+          {choice("Resumo do dinheiro", cfg.money, [["simples", "Simples"], ["completo", "Com todos os gráficos"]], (money) => setConfig({ money }))}
           {choice("A receber mostra", cfg.receiveDays, [[15, "15 dias"], [45, "45 dias"], [90, "3 meses"], [185, "6 meses"]], (receiveDays) => setConfig({ receiveDays }))}
           {choice("Hábitos no app", cfg.habits, [[true, "Mostrar"], [false, "Esconder"]], (habits) => setConfig({ habits }))}
           {choice("Valores em dinheiro", cfg.hide, [[false, "Visíveis"], [true, "Ocultos"]], (hide) => setConfig({ hide }))}

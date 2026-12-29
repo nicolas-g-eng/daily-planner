@@ -93,7 +93,7 @@ export default function Laboratorio({ api }: { api: Api }) {
             )}
             <div className={c.controls}>
               <label>Olhar até<select className={s.field} value={months} onChange={(e) => set({ months: Number(e.target.value) })}>{horizons.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-              <label className={c.check}><input type="checkbox" checked={envelopes} onChange={(e) => set({ envelopes: e.target.checked })} />Contar os envelopes (gastos do dia a dia)</label>
+              <label className={c.check}><input type="checkbox" checked={envelopes} onChange={(e) => set({ envelopes: e.target.checked })} />Contar os limites de gasto (dia a dia)</label>
               {drift < -1 && <label className={c.check}><input type="checkbox" checked={real} onChange={(e) => set({ real: e.target.checked })} />Usar meu ritmo real ({planner.money(drift)} por mês)</label>}
             </div>
             <Route series={after} other={active ? before : undefined} height={260} long={months > 12} />

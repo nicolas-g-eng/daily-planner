@@ -40,3 +40,8 @@ button.item, a.item { cursor: pointer; }
 .item b { display: block; font-weight: 600; font-size: 0.88rem; }
 .item small { display: block; font-size: 0.74rem; color: var(--muted-foreground); }
 .symbol { width: 1.6rem; flex: none; text-align: center; font-size: 1.05rem; }
+
+.types { display: flex; flex-direction: column; gap: 8px; }
+.types button { display: grid; grid-template-columns: 2.2rem 1fr; text-align: left; align-items: center; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: none; color: var(--foreground); font: inherit; cursor: pointer; }
+.types span { grid-row: span 2; font-size: 1.3rem; }
+.types small { color: var(--muted-foreground); }

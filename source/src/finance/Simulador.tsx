@@ -37,7 +37,7 @@ function Quanto({ api }: { api: Api }) {
           <dl className={c.sum}>
             <div><dt>Entra por mês</dt><dd>{planner.money(now.income)}</dd></div>
             <div><dt>Contas fixas e parcelas</dt><dd>− {planner.money(now.bills)}</dd></div>
-            <div><dt>Envelopes</dt><dd>− {planner.money(now.envelopes)}</dd></div>
+            <div><dt>Limites de gasto</dt><dd>− {planner.money(now.envelopes)}</dd></div>
             <div><dt>Folga que você quer manter</dt><dd>− {planner.money(margin)}</dd></div>
             <div><dt>Sobra para parcela nova</dt><dd className={now.value - margin < 0 ? s.bad : ""}>{planner.money(now.value - margin)}</dd></div>
           </dl>

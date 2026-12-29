@@ -7,9 +7,9 @@ export const accents = { verde: "Verde", azul: "Azul", roxo: "Roxo", rosa: "Rosa
 
 export type Config = {
   theme: "dark" | "light" | "auto"; accent: keyof typeof accents; blind: boolean; size: "normal" | "grande" | "maior"; compact: boolean;
-  hide: boolean; order: Section[]; off: Section[]; start: string; habits: boolean; receiveDays: number;
+  hide: boolean; order: Section[]; off: Section[]; start: string; habits: boolean; receiveDays: number; money: "simples" | "completo";
 };
-const base: Config = { theme: "dark", accent: "verde", blind: false, size: "normal", compact: false, hide: false, order: Object.keys(sections) as Section[], off: [], start: "/", habits: true, receiveDays: 45 };
+const base: Config = { theme: "dark", accent: "verde", blind: false, size: "normal", compact: false, hide: false, order: Object.keys(sections) as Section[], off: [], start: "/", habits: true, receiveDays: 45, money: "simples" };
 
 const load = (): Config => {
   try {

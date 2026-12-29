@@ -1,6 +1,6 @@
 /* Metas e compras: de quem é, quanto falta, quanto guardar por mês e quando dá. */
-import React, { useState } from "react";
-import { Link } from "react-router";
+import React, { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { Plus } from "lucide-react";
 import { planner } from "../helpers/planner";
@@ -39,6 +39,8 @@ export default function Goals() {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("priority");
   const [entry, setEntry] = useState<Entry>(null);
+  const [params, setParams] = useSearchParams();
+  useEffect(() => { if (data && params.has("novo")) { setParams({}, { replace: true }); edit(); } }, [!!data, params]);
   if (error) return <div className={s.card}>{error.message}</div>;
   if (!data) return <Skeleton style={{ height: "20rem" }} />;
   const today = planner.today();
@@ -98,10 +100,10 @@ export default function Goals() {
     { name: "owner", label: "De quem", type: "select", options: ownerOptions(data) },
     { name: "name", label: "Nome", suggest: ["Reserva de emergência", "Viagem", "Celular", "Móveis", "Casa", "Carro", "Presente"].map((label) => ({ label })) },
     { name: "target", label: "Quanto custa ou quanto juntar", type: "money" },
-    { name: "current", label: "Já guardado", type: "money", optional: true },
+    { name: "current", label: "Já guardado", type: "money", optional: true, more: true },
     { name: "perMonth", label: "Quanto guardar por mês", type: "money", optional: true },
     { name: "due", label: "Quero até (opcional)", type: "date", optional: true, quick: [[planner.addMonths(today, 3), "3 meses"], [planner.addMonths(today, 6), "6 meses"], [planner.addMonths(today, 12), "1 ano"], [planner.addMonths(today, 24), "2 anos"]] },
-    { name: "priority", label: "Prioridade", type: "select", options: priorities },
+    { name: "priority", label: "Prioridade", type: "select", options: priorities, more: true },
     { name: "link", label: "Link da loja ou anúncio", more: true },
     { name: "note", label: "Observação", type: "textarea", more: true },
   ];
@@ -188,9 +190,9 @@ export default function Goals() {
       </div>
       <section className={`${s.card} ${c.room}`}>
         <h2>Da conta de vocês</h2>
-        <span className={s.eyebrow}>Disponível agora, já sem contas, envelopes e o que está reservado</span>
+        <span className={s.eyebrow}>Disponível agora, já sem as contas, os limites de gasto e o que está reservado</span>
         <b className={s.hero}>{planner.money(Math.max(0, available))}</b>
-        {available < 0 && <p className={s.bad}>⚠ Ainda faltam {planner.money(-available)} para cobrir as contas, os envelopes e o reservado até {planner.br(money.until).slice(0, 5)}.</p>}
+        {available < 0 && <p className={s.bad}>⚠ Ainda faltam {planner.money(-available)} para cobrir as contas, os limites de gasto e o reservado até {planner.br(money.until).slice(0, 5)}.</p>}
         <div className={c.nums}>
           <div><span>Sobra num mês comum</span><b className={room < 0 ? s.bad : ""}>{planner.money(room)}</b></div>
           <div><span>Metas pedem por mês</span><b>{planner.money(committed)}</b></div>

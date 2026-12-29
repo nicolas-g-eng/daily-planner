@@ -1,12 +1,15 @@
-import React, { useState } from "react";
-import { Link } from "react-router";
+import React, { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { Plus, ChevronLeft, ChevronRight } from "lucide-react";
 import { planner } from "../helpers/planner";
 import { usePlanner } from "../helpers/usePlanner";
-import { personName, ownerOptions, type Owner } from "../helpers/people";
+import { personName, ownerOptions, useMe, type Owner } from "../helpers/people";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../components/Dialog";
+import { longDay, NO_YEAR } from "../components/DateField";
+import { planForm } from "../lib/forms";
 import { marks, kinds, between, type Kind, type Mark } from "../helpers/dates";
 import { Skeleton } from "../components/Skeleton";
-import { FormDialog, type FormSpec, type Values } from "../components/FormDialog";
+import { FormDialog, type FormSpec, type Field } from "../components/FormDialog";
 import { Faces, Who3 } from "../components/Couple";
 import { Contador, Festa, inDays } from "../components/Juntos";
 import s from "../components/Shell.module.css";
@@ -14,10 +17,14 @@ import k from "./calendario.module.css";
 
 const link: Partial<Record<Kind, string>> = { plano: "/planos", meta: "/metas", receber: "/financas?aba=pagar", pagar: "/financas?aba=pagar" };
 const groups: [string, string, Kind[]][] = [["datas", "Aniversários e datas", ["namoro", "mes", "niver", "data"]], ["compromisso", "Compromissos", ["compromisso"]], ["plano", "Planos", ["plano"]], ["meta", "Metas e compras", ["meta"]], ["dinheiro", "Dinheiro", ["receber", "pagar"]], ["feriado", "Feriados", ["feriado"]]];
+type Type = "niver" | "data" | "compromisso" | "task";
+const types: [Type, string, string, string][] = [["niver", "🎂", "Aniversário", "de alguém, todo ano"], ["data", "★", "Data nossa", "encontro, passeio, viagem"], ["compromisso", "●", "Compromisso", "consulta, trabalho, evento"], ["task", "◎", "Coisa pra fazer", "com prazo"]];
 const saved = (): string[] => { try { return JSON.parse(localStorage.getItem("nk-cal") || "[]"); } catch { return []; } };
 
 export default function CalendarPage() {
-  const { data, error, save } = usePlanner();
+  const { data, error, save, act } = usePlanner();
+  const { me } = useMe();
+  const [choose, setChoose] = useState<{ day?: string } | null>(null);
   const today = planner.today();
   const [month, setMonth] = useState(today.slice(0, 7) + "-01");
   const [day, setDay] = useState(today);
@@ -26,6 +33,9 @@ export default function CalendarPage() {
   const [view, setView] = useState<"mes" | "lista">("mes");
   const [query, setQuery] = useState("");
   const [form, setForm] = useState<FormSpec>(null);
+  const [params, setParams] = useSearchParams();
+  // vindo do botão +: já abre o formulário
+  useEffect(() => { if (data && params.has("novo")) { setParams({}, { replace: true }); setChoose({}); } }, [!!data, params]);
   if (error) return <div className={s.card}>{error.message}</div>;
   if (!data) return <Skeleton style={{ height: "24rem" }} />;
 
@@ -43,24 +53,33 @@ export default function CalendarPage() {
   // a lista olha para a frente; com busca, pega também o último ano
   const listed = view === "lista" ? marks(data, text ? planner.addMonths(today, -12) : today, planner.addMonths(today, 12)).filter(keep).slice(0, 120) : [];
 
-  const open = (m?: Mark, preset: Values = {}) => {
+  /** cada tipo pergunta só o que faz sentido para ele */
+  const mark = (kind: string, m?: Mark, on?: string) => {
     const e = m?.id ? data.events.find((x) => x.id === m.id) : undefined;
+    const birth = kind === "niver", ours = kind === "data" || kind === "namoro", agenda = kind === "data" || kind === "compromisso";
+    const note: Field = { name: "note", label: "Observação", type: "textarea", optional: true, more: true };
     setForm({
-      title: e ? "Editar data" : "Marcar no calendário",
-      initial: e ? { ...e, yearly: e.yearly ? "yes" : "no" } : { date: day, kind: "compromisso", owner: "ab", yearly: "no", ...preset },
-      smart: (v, name) => (name === "kind" ? { yearly: v.kind === "niver" || v.kind === "namoro" ? "yes" : "no" } : undefined),
+      title: e ? "Editar" : types.find(([id]) => id === kind)?.[2] ?? "Editar",
+      initial: e ? { ...e, yearly: e.yearly ? "yes" : "no" } : { kind, owner: ours || birth ? "ab" : me, yearly: birth ? "yes" : "no", date: birth ? (on ? NO_YEAR + on.slice(4) : "") : on ?? today },
       fields: [
-        { name: "title", label: "O que é", placeholder: "Ex.: Jantar, consulta, show" },
-        { name: "kind", label: "Tipo", type: "select", options: (["compromisso", "data", "niver", "namoro"] as Kind[]).map((x): [string, string] => [x, kinds[x][0]]) },
-        { name: "date", label: "Dia", type: "date" },
-        { name: "time", label: "Hora", optional: true, placeholder: "Ex.: 19:30" },
-        { name: "owner", label: "De quem", type: "select", options: ownerOptions(data) },
-        { name: "yearly", label: "Repete todo ano", type: "select", options: [["no", "Não"], ["yes", "Sim"]] },
-        { name: "note", label: "Observação", type: "textarea", optional: true },
+        { name: "kind", label: "Tipo", type: "hidden" },
+        { name: "title", label: birth ? "De quem é o aniversário?" : kind === "data" ? "O que vocês vão fazer?" : "O que é?", placeholder: birth ? "Ex.: Mãe" : undefined, suggest: kind === "data" ? ["Encontro", "Jantar", "Cinema", "Passeio", "Viagem"].map((label) => ({ label })) : undefined },
+        { name: "date", label: birth ? "Que dia? (o ano é opcional)" : "Quando?", type: "date", date: birth || kind === "namoro" ? "birthday" : "future" },
+        ...(agenda ? [{ name: "time", label: "Que horas? (opcional)", type: "time" as const, optional: true }] : [{ name: "time", label: "Hora", type: "hidden" as const }]),
+        { name: "owner", label: "De quem?", type: kind === "compromisso" ? "select" : "hidden", options: ownerOptions(data) },
+        { name: "yearly", label: "Repete todo ano?", type: kind === "data" || kind === "compromisso" ? "select" : "hidden", options: [["no", "Não"], ["yes", "Sim"]], more: true },
+        note,
         ...(e ? [{ name: "remove", label: "Apagar do calendário", type: "select" as const, options: [["no", "Manter"], ["yes", "Apagar"]] as [string, string][], more: true }] : []),
       ],
-      onSubmit: ({ remove, ...v }) => save("events", { ...v, yearly: v.yearly === "yes", archived: remove === "yes" }, e?.id),
+      info: (v) => (v.title && v.date ? <p className={s.muted}>{birth ? `Aniversário de ${v.title}, todo ${longDay(NO_YEAR + v.date.slice(4))}.` : `${v.title}, ${longDay(v.date)}${v.time ? ` às ${v.time}` : ""}.`}</p> : null),
+      onSubmit: ({ remove, ...v }) => save("events", { ...v, time: v.time ?? "", note: v.note ?? "", yearly: v.yearly === "yes", archived: remove === "yes" }, e?.id),
     });
+  };
+  const pick = (type: Type) => {
+    const on = choose?.day;
+    setChoose(null);
+    if (type === "task") setForm(planForm({ data, save, act }, { due: on ?? today, owner: me }));
+    else mark(type, undefined, on);
   };
 
   const row = (m: Mark, i: number, date = false) => {
@@ -70,7 +89,7 @@ export default function CalendarPage() {
       <span className={s.grow}><b>{m.title}</b><small>{date && `${planner.br(m.day)}${m.day >= today ? ` · ${inDays(between(today, m.day))}` : ""} · `}{kinds[m.kind][0]}{m.sub && ` · ${m.sub}`}</small></span>
       {m.kind !== "feriado" && <Faces who={m.owner} size={20} />}
     </>;
-    if (own) return <button key={i} type="button" className={k.item} onClick={() => open(m)}>{body}</button>;
+    if (own) return <button key={i} type="button" className={k.item} onClick={() => mark(data.events.find((e) => e.id === m.id)!.kind, m)}>{body}</button>;
     const to = link[m.kind];
     return to ? <Link key={i} to={to} className={k.item}>{body}</Link> : <div key={i} className={k.item}>{body}</div>;
   };
@@ -81,7 +100,7 @@ export default function CalendarPage() {
       <title>Calendário | NK</title>
       <header className={s.head}>
         <h1 className={s.title}>Calendário</h1>
-        <button className={`${s.btn} ${s.main_btn}`} onClick={() => open()}><Plus size={14} /> Marcar</button>
+        <button className={`${s.btn} ${s.main_btn}`} onClick={() => setChoose({})}><Plus size={14} /> Marcar</button>
       </header>
       <Festa data={data} />
       <Contador data={data} />
@@ -131,12 +150,18 @@ export default function CalendarPage() {
             {!picked.length && <div className={s.empty}>Nada marcado.</div>}
             {picked.map((m, i) => row(m, i))}
             <div className={s.tools} style={{ marginTop: "var(--spacing-3)" }}>
-              <button className={s.btn} onClick={() => open()}><Plus size={14} /> Marcar neste dia</button>
+              <button className={s.btn} onClick={() => setChoose({ day })}><Plus size={14} /> Marcar neste dia</button>
               <Link className={s.btn} to="/metas">Nova meta</Link>
             </div>
           </section>
         </div>
       )}
+      <Dialog open={!!choose} onOpenChange={(o) => !o && setChoose(null)}>
+        {choose && <DialogContent>
+          <DialogHeader><DialogTitle>O que vai marcar?</DialogTitle></DialogHeader>
+          <div className={k.types}>{types.map(([id, icon, label, hint]) => <button key={id} type="button" aria-label={label} onClick={() => pick(id)}><span aria-hidden="true">{icon}</span><b>{label}</b><small>{hint}</small></button>)}</div>
+        </DialogContent>}
+      </Dialog>
       <FormDialog spec={form} close={() => setForm(null)} />
       <p className={s.muted}>Marcas: ❤ namoro, ♡ mesversário, 🎂 aniversário de {personName(data, "a")} e {personName(data, "b")}, ● compromisso, ◎ plano, ◆ meta, ↓ entra, ↑ sai, ⚑ feriado.</p>
     </>

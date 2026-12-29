@@ -5,10 +5,11 @@ import { planner } from "../helpers/planner";
 import s from "./Shell.module.css";
 import { AttachField } from "./Attachments";
 import f from "./FormDialog.module.css";
+import { DateField, TimeField, type DateMode } from "./DateField";
 
 export type Values = Record<string, any>;
 export type Field = {
-  name: string; label: string; type?: "text" | "money" | "date" | "select" | "textarea" | "multi" | "number" | "files" | "hidden";
+  name: string; label: string; type?: "text" | "money" | "date" | "time" | "select" | "textarea" | "multi" | "number" | "files" | "hidden";
   options?: [string, string][]; optional?: boolean; placeholder?: string;
   /** atalhos que preenchem o campo com um toque */
   quick?: [string | number, string][];
@@ -17,6 +18,8 @@ export type Field = {
   show?: (v: Values) => boolean;
   /** fica guardado em "Mais opções" */
   more?: boolean;
+  /** como completar o ano de uma data digitada sem ano */
+  date?: DateMode;
 };
 export type FormSpec = {
   title: string; fields: Field[]; initial?: Values; onSubmit: (values: Values) => Promise<unknown>;
@@ -75,7 +78,7 @@ const Body = ({ spec, close }: { spec: NonNullable<FormSpec>; close: () => void 
   const first = spec.fields.find((x) => (!x.type || x.type === "money") && !spec.initial?.[x.name]);
 
   const field = (x: Field) => (
-    <Box key={`${x.name}-${round}`} plain={x.type === "files" || x.type === "multi" || chips(x) || !!x.quick || !!x.suggest}>
+    <Box key={`${x.name}-${round}`} plain={x.type === "date" || x.type === "files" || x.type === "multi" || chips(x) || !!x.quick || !!x.suggest}>
       <span>{x.label}</span>
       {x.type === "textarea" ? (
         <textarea className={s.field} rows={3} value={values[x.name]} onChange={(e) => set(x.name, e.target.value)} />
@@ -90,12 +93,16 @@ const Body = ({ spec, close }: { spec: NonNullable<FormSpec>; close: () => void 
         <AttachField value={values[x.name]} onChange={(v) => set(x.name, v)} />
       ) : x.type === "multi" ? (
         <span className={f.chips}>{x.options?.map(([v, l]) => chip(values[x.name].includes(v), l, () => set(x.name, values[x.name].includes(v) ? values[x.name].filter((i: string) => i !== v) : [...values[x.name], v])))}</span>
+      ) : x.type === "date" ? (
+        <DateField label={x.label} mode={x.date} quick={x.quick} value={values[x.name] ?? ""} onChange={(v) => set(x.name, v)} />
+      ) : x.type === "time" ? (
+        <TimeField label={x.label} value={values[x.name]} onChange={(v) => set(x.name, v)} />
       ) : x.type === "money" ? (
         <span className={f.money}><b aria-hidden="true">R$</b><input autoFocus={x === first} aria-label={x.label} inputMode="decimal" placeholder="0,00" value={values[x.name]} onChange={(e) => set(x.name, e.target.value)} /></span>
       ) : (
         <>
           {x.quick && <span className={f.chips}>{x.quick.map(([v, l]) => chip(String(values[x.name]) === String(v), l, () => set(x.name, v)))}</span>}
-          <input autoFocus={x === first} aria-label={x.label} className={s.field} type={x.type === "date" ? "date" : x.type === "number" ? "number" : "text"} placeholder={x.placeholder} value={values[x.name]} onChange={(e) => set(x.name, e.target.value)} />
+          <input autoFocus={x === first} aria-label={x.label} className={s.field} type={x.type === "number" ? "number" : "text"} placeholder={x.placeholder} value={values[x.name]} onChange={(e) => set(x.name, e.target.value)} />
           {x.suggest && !values[x.name] && <span className={f.chips}>{x.suggest.map((o) => chip(false, o.label, () => set(x.name, o.label, o.set)))}</span>}
         </>
       )}

@@ -31,7 +31,7 @@ export function recordForm({ data, save }: Api, record?: planner.Rec, preset: Re
       { name: "amount", label: "Valor", type: "money" },
       { name: "accountId", label: "Conta", type: "select", options: accOptions(data) },
       { name: "categoryId", label: "Categoria", type: "select", optional: true, options: catOptions(data) },
-      { name: "date", label: "Data", type: "date" },
+      { name: "date", label: "Data", type: "date", date: "past" },
       { name: "payee", label: "Para quem ou de quem", optional: true },
       { name: "note", label: "Observação", optional: true },
       { name: "labels", label: "Rótulos, separados por vírgula", optional: true },
@@ -56,25 +56,35 @@ const nextDays = (): [string, string][] => [5, 10, 15, 20].map((d) => [planner.n
 export function plannedForm({ data, save }: Api, p?: planner.Planned, income = false): FormSpec {
   const cat = (re: RegExp) => data.categories.find((c) => !c.archived && re.test(c.name))?.id ?? "";
   const names: [string, RegExp][] = [["Salário", /sal[aá]rio/i], ["Vale", /vale|alimenta/i], ["Aluguel", /aluguel/i], ["Internet", /internet/i], ["Celular", /celular|telefon/i], ["Luz", /energia|luz/i], ["Água", /[aá]gua/i], ["Academia", /academia|esporte/i], ["Faculdade", /faculdade|educa/i], ["Streaming", /assinatura|streaming/i]];
+  const repeat = !p ? "month" : p.frequency === "once" ? "once" : p.frequency !== "month" ? "other" : p.remaining ? "parcel" : "month";
   const fields: Field[] = [
-    { name: "kind", label: "É o quê", type: "select", options: [["out", "Vou pagar"], ["in", "Vou receber"]] },
-    { name: "amount", label: "Valor de cada vez", type: "money" },
-    { name: "name", label: "Nome", suggest: names.map(([label, re]) => ({ label, set: { categoryId: cat(re), ...(label === "Salário" || label === "Vale" ? { kind: "in" } : {}) } })) },
-    { name: "nextDate", label: "Próximo vencimento", type: "date", quick: nextDays() },
-    { name: "frequency", label: "Repete", type: "select", options: frequencies },
-    { name: "remaining", label: "Parcelas que faltam", type: "number", optional: true, placeholder: "vazio = sem fim", show: (v) => v.frequency !== "once" },
-    { name: "accountId", label: "Conta", type: "select", options: accOptions(data) },
+    { name: "kind", label: "É o quê?", type: "select", options: [["out", "Vou pagar"], ["in", "Vou receber"]] },
+    { name: "amount", label: "Quanto?", type: "money" },
+    { name: "name", label: "De quê?", suggest: names.map(([label, re]) => ({ label, set: { categoryId: cat(re), ...(label === "Salário" || label === "Vale" ? { kind: "in" } : {}) } })) },
+    { name: "nextDate", label: "Quando é a próxima?", type: "date", quick: nextDays() },
+    { name: "repeat", label: "Quantas vezes?", type: "select", options: [["once", "Uma vez"], ["month", "Todo mês"], ["parcel", "Parcelado"], ["other", "Outro"]] },
+    { name: "frequency", label: "De quanto em quanto tempo?", type: "select", options: frequencies.filter(([v]) => v !== "month" && v !== "once"), show: (v) => v.repeat === "other" },
+    { name: "remaining", label: "Quantas parcelas faltam?", type: "number", optional: true, show: (v) => v.repeat === "parcel" || v.repeat === "other" },
+    { name: "accountId", label: "Conta", type: "select", more: true, options: accOptions(data) },
     { name: "categoryId", label: "Categoria", type: "select", more: true, options: catOptions(data) },
     { name: "note", label: "Observação", more: true },
   ];
   return {
-    title: p ? "Editar" : income ? "Dinheiro a receber" : "Conta a pagar ou receber",
+    title: p ? "Editar" : income ? "Vou receber" : "Vou pagar",
     fields,
     again: !p,
-    initial: p ? { ...p, kind: p.amount < 0 ? "out" : "in", amount: Math.abs(p.amount) } : { kind: income ? "in" : "out", nextDate: planner.today(), frequency: "month", accountId: main(data) },
-    onSubmit: ({ kind, amount, ...v }) => {
+    initial: p ? { ...p, kind: p.amount < 0 ? "out" : "in", amount: Math.abs(p.amount), repeat, frequency: repeat === "other" ? p.frequency : "week" } : { kind: income ? "in" : "out", nextDate: planner.today(), repeat, frequency: "week", accountId: main(data) },
+    info: (v) => {
+      const n = planner.num(String(v.amount || "0"));
+      if (!n || !v.name || !v.nextDate) return null;
+      const times = Number(v.remaining);
+      const tail = v.repeat === "once" ? ", uma vez só" : v.repeat === "month" ? ", e depois todo mês" : v.repeat === "parcel" && times > 0 ? `, ${times} ${times === 1 ? "parcela" : "parcelas"}, a última em ${planner.br(planner.addMonths(v.nextDate, times - 1))}` : "";
+      return `${v.kind === "in" ? "Vai receber" : "Vai pagar"} ${planner.money(n)} de ${v.name} em ${planner.br(v.nextDate)}${tail}.`;
+    },
+    onSubmit: ({ kind, amount, repeat: how, frequency, remaining, ...v }) => {
       if (!(Math.abs(amount) > 0)) { toast.error("Informe um valor maior que zero."); return Promise.reject(new Error()); }
-      return save("planned", { ...v, amount: kind === "out" ? -Math.abs(amount) : Math.abs(amount), active: true, check: false }, p?.id);
+      if (how === "parcel" && !(remaining > 0)) { toast.error("Diga quantas parcelas faltam."); return Promise.reject(new Error()); }
+      return save("planned", { ...v, frequency: how === "once" ? "once" : how === "other" ? frequency : "month", remaining: how === "parcel" || how === "other" ? remaining : null, amount: kind === "out" ? -Math.abs(amount) : Math.abs(amount), active: true, check: false }, p?.id);
     },
   };
 }
@@ -84,8 +94,9 @@ export function planForm({ data, save }: Api, defaults: Record<string, unknown> 
   const today = planner.today();
   const end = (h: string) => planner.range(h, today).end;
   return {
-    title: "Novo plano ou meta",
+    title: "Coisa pra fazer",
     again: true,
+    info: (v) => (v.title && v.due ? `${when(String(v.title))?.title ?? v.title}, até ${planner.br(v.due)}.` : null),
     fields: [
       { name: "title", label: "O que é", placeholder: "Ex.: pagar a multa sexta" },
       { name: "due", label: "Até quando", type: "date", quick: [[today, "Hoje"], [planner.addDays(today, 1), "Amanhã"], [end("week"), "Semana"], [end("month"), "Mês"], [end("year"), "Ano"]] },
@@ -110,18 +121,24 @@ export function planForm({ data, save }: Api, defaults: Record<string, unknown> 
   };
 }
 
-export function payForm({ data, act }: Api, p: planner.Planned): FormSpec {
+export function payForm({ data, act, save }: Api, p: planner.Planned): FormSpec {
   const income = p.amount > 0;
   return {
     title: `${income ? "Recebi" : "Paguei"}: ${p.name}`,
     fields: [
       { name: "amount", label: "Valor", type: "money" },
-      { name: "date", label: "Data", type: "date" },
+      { name: "date", label: "Data", type: "date", date: "past" },
       { name: "attachments", label: "Comprovante", type: "files", optional: true },
     ],
     initial: { amount: Math.abs(p.amount), date: planner.today() },
-    onSubmit: (v) => act({ op: "pay", id: p.id, ...(v as { amount: number; date: string; attachments: planner.Attachment[] }) }),
+    // dá para desfazer: anula o lançamento e a conta volta para onde estava
+    onSubmit: (v) => act({ op: "pay", id: p.id, ...(v as { amount: number; date: string; attachments: planner.Attachment[] }) }).then(() => undoPay({ save }, p, income ? "Recebido" : "Pago")),
   };
+}
+export function undoPay({ save }: Pick<Api, "save">, p: planner.Planned, word: string) {
+  const before = { nextDate: p.nextDate, remaining: p.remaining, active: true };
+  const id = `pay-${p.id}-${p.nextDate}`;
+  toast.success(`${word}: ${p.name}.`, { duration: 8000, action: { label: "Desfazer", onClick: () => run(save("records", { voided: true }, id).then(() => save("planned", before, p.id))) } });
 }
 
 export function transferForm({ data, act }: Api): FormSpec {
@@ -133,7 +150,7 @@ export function transferForm({ data, act }: Api): FormSpec {
       { name: "to", label: "Para", type: "select", options: accOptions(data) },
       { name: "amount", label: "Valor que saiu", type: "money" },
       ...(new Set(list.map((a) => a.currency)).size > 1 ? [{ name: "received", label: "Valor que chegou (só se a moeda for outra)", type: "money" as const, optional: true }] : []),
-      { name: "date", label: "Data", type: "date" },
+      { name: "date", label: "Data", type: "date", date: "past" },
       { name: "note", label: "Observação", optional: true },
     ],
     initial: { date: planner.today(), from: main(data), to: list.find((a) => a.id !== main(data))?.id },

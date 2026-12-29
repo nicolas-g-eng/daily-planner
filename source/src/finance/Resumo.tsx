@@ -17,21 +17,28 @@ import c from "./finance.module.css";
 export const Livre = ({ data }: { data: planner.Data }) => {
   const f = planner.free(data);
   const perDay = f.value / Math.max(1, f.days);
+  const until = planner.br(f.until).slice(0, 5);
+  const no = f.value < 0;
   const lines: [string, number][] = [
-    ["Dinheiro nas contas", f.cash],
-    ["A receber antes disso", f.toGet],
-    ["Contas e faturas que vencem", -f.bills],
-    ["Separado para os envelopes", -f.envelopes],
-    ["Colchão que você não quer tocar", -f.cushion],
+    ["Temos nas contas", f.cash],
+    ["Vai entrar antes disso", f.toGet],
+    ["Contas e faturas para pagar", -f.bills],
+    ["Guardado para os limites de gasto", -f.envelopes],
+    ["Dinheiro que não queremos tocar", -f.cushion],
   ];
   return (
     <section className={s.card}>
-      <span className={s.eyebrow}>Livre para gastar até {planner.br(f.until).slice(0, 5)}, quando entra dinheiro</span>
-      <b className={`${s.hero} ${f.value < 0 ? s.bad : ""}`}>{planner.money(f.value)}</b>
-      <p className={s.muted}>{f.value < 0 && f.limit >= 0 ? `⚠ Os envelopes ainda permitem mais do que há em conta. Até lá, gaste no máximo ${planner.money(f.limit)} no total.` : f.value < 0 ? "▼ Falta dinheiro para as contas que vêm. Veja o que dá para adiar." : `Além do que já está separado, dá ${planner.money(perDay)} por dia.`}</p>
-      <dl className={c.sum}>
-        {lines.filter(([, v], i) => i === 0 || Math.abs(v) > 0.004).map(([label, v]) => <div key={label}><dt>{label}</dt><dd>{v < 0 ? "− " : ""}{planner.money(Math.abs(v))}</dd></div>)}
-      </dl>
+      <h2>Dá para gastar?</h2>
+      <b className={`${s.big} ${no ? s.bad : s.good}`}>{no ? `Não. Faltam ${planner.money(-f.value)}` : `Sim, até ${planner.money(f.value)}`}</b>
+      <p className={s.muted}>{no
+        ? (f.limit > 0 ? `⚠ Até ${until}, quando entra dinheiro, gastem no máximo ${planner.money(f.limit)}.` : `⚠ Até ${until} falta dinheiro para as contas. Vejam o que dá para adiar.`)
+        : `Até ${until}, quando entra dinheiro. Dá uns ${planner.money(perDay)} por dia.`}</p>
+      <details>
+        <summary className={s.muted} style={{ cursor: "pointer" }}>Como essa conta é feita</summary>
+        <dl className={c.sum}>
+          {lines.filter(([, v], i) => i === 0 || Math.abs(v) > 0.004).map(([label, v]) => <div key={label}><dt>{label}</dt><dd>{v < 0 ? "− " : ""}{planner.money(Math.abs(v))}</dd></div>)}
+        </dl>
+      </details>
     </section>
   );
 };
@@ -193,7 +200,7 @@ export default function Resumo({ api }: { api: Api }) {
         </section>
 
         <section className={`${d.card} ${d.w4}`}>
-          <Head title="Saldo previsto nas contas" sub="Com contas, recebimentos e o gasto dos envelopes">{chips([30, 60, 180], days, setDays, " dias")}</Head>
+          <Head title="Saldo previsto nas contas" sub="Com contas, recebimentos e os limites de gasto">{chips([30, 60, 180], days, setDays, " dias")}</Head>
           <div className={`${d.big} ${f.low.value < 0 ? d.neg : ""}`}>{planner.money(f.low.value)}</div>
           <span className={d.note}>menor saldo, em {dm(f.low.day)}. No fim do período: {planner.money(f.left)}</span>
           <Lines describe={(i) => { const p = f.series[i]; return <><b>{full(p.day)}</b><span>Saldo previsto: {planner.money(p.value)}. {p.items.length ? p.items.map((x) => `${x.name} ${x.brl > 0 ? "+" : "−"}${planner.money(Math.abs(x.brl))}`).join(", ") : "Sem conta nesse dia."}</span></>; }} labels={f.series.map((p) => dm(p.day))} start={f.series.findIndex((p) => p.day === f.low.day)} series={[{ name: "Previsto", values: f.series.map((p) => p.value), color: "var(--chart-color-1)", area: true }]} />
@@ -213,9 +220,9 @@ export default function Resumo({ api }: { api: Api }) {
           <p className={d.note}>Contas fixas: {planner.money(fixed)} por mês. Parcelas que ainda faltam: {planner.money(installments)}.</p>
         </section>
         <section className={`${d.card} ${d.w2}`}>
-          <Head title="Envelopes" sub="O risco marca onde o mês está"><Link to="/financas?aba=envelopes">ver todos</Link></Head>
-          {!envelopes.length && <div className={s.empty}>Crie envelopes para comida, combustível, lazer.</div>}
-          {envelopes.map((b) => { const used = planner.spent(data, b); const rest = b.amount - used; const range = planner.range(b.period, today); return <Bar key={b.id} onClick={() => show(`Envelope ${b.name}`, between(range.start, range.end).filter((r) => (!b.categoryIds.length || (r.categoryId && b.categoryIds.includes(r.categoryId))) && (!b.accountIds.length || b.accountIds.includes(r.accountId)) && (!b.labels.length || r.labels.some((l) => b.labels.includes(l)))), `${planner.money(used)} gastos de ${planner.money(b.amount)}.`)} label={b.name} value={rest < 0 ? `⚠ passou ${planner.money(-rest)}` : `restam ${planner.money(rest)}`} pct={b.amount ? (used / b.amount) * 100 : 0} color={rest < 0 ? "var(--error)" : "var(--chart-color-1)"} mark={b.period === "month" ? (dayN / monthLen) * 100 : undefined} />; })}
+          <Head title="Limites de gasto" sub="O risco marca onde o mês está"><Link to="/financas?aba=envelopes">ver todos</Link></Head>
+          {!envelopes.length && <div className={s.empty}>Criem limites para comida, gasolina, lazer.</div>}
+          {envelopes.map((b) => { const used = planner.spent(data, b); const rest = b.amount - used; const range = planner.range(b.period, today); return <Bar key={b.id} onClick={() => show(`Limite: ${b.name}`, between(range.start, range.end).filter((r) => (!b.categoryIds.length || (r.categoryId && b.categoryIds.includes(r.categoryId))) && (!b.accountIds.length || b.accountIds.includes(r.accountId)) && (!b.labels.length || r.labels.some((l) => b.labels.includes(l)))), `${planner.money(used)} gastos de ${planner.money(b.amount)}.`)} label={b.name} value={rest < 0 ? `⚠ passou ${planner.money(-rest)}` : `restam ${planner.money(rest)}`} pct={b.amount ? (used / b.amount) * 100 : 0} color={rest < 0 ? "var(--error)" : "var(--chart-color-1)"} mark={b.period === "month" ? (dayN / monthLen) * 100 : undefined} />; })}
         </section>
         <section className={`${d.card} ${d.w2}`}>
           <Head title="Dia da semana" sub="Onde você mais gasta, nos últimos 90 dias" />

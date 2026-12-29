@@ -4,7 +4,7 @@ import { personName, ownerOf, type Owner } from "./people";
 
 export const kinds = {
   namoro: ["Nosso aniversário", "❤"], mes: ["Mesversário", "♡"], niver: ["Aniversário", "🎂"], compromisso: ["Compromisso", "●"],
-  data: ["Data especial", "★"], plano: ["Plano", "◎"], meta: ["Meta e compra", "◆"], receber: ["A receber", "↓"], pagar: ["A pagar", "↑"], feriado: ["Feriado", "⚑"],
+  data: ["Data nossa", "★"], plano: ["Plano", "◎"], meta: ["Meta e compra", "◆"], receber: ["A receber", "↓"], pagar: ["A pagar", "↑"], feriado: ["Feriado", "⚑"],
 } as const;
 export type Kind = keyof typeof kinds;
 export type Mark = { day: string; kind: Kind; title: string; owner: Owner; sub: string; id?: string };
@@ -56,7 +56,7 @@ export function marks(d: planner.Data, from: string, to: string): Mark[] {
     for (const y of years) {
       const n = y - Number(e.date.slice(0, 4));
       if (n < 0) continue;
-      add({ ...base, day: on(e.date, y), sub: n === 0 ? sub : e.kind === "niver" ? `faz ${plural(n, "ano", "anos")}` : e.kind === "namoro" ? `${plural(n, "ano", "anos")} juntos` : sub });
+      add({ ...base, day: on(e.date, y), sub: n === 0 || e.date.startsWith("1904") ? sub : e.kind === "niver" ? `faz ${plural(n, "ano", "anos")}` : e.kind === "namoro" ? `${plural(n, "ano", "anos")} juntos` : sub });
     }
   }
   const love = couple(d);

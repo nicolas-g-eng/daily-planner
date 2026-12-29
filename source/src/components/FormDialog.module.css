@@ -13,3 +13,5 @@
 .foot { position: sticky; bottom: calc(-1 * var(--spacing-4)); display: flex; gap: 8px; margin: 0 calc(-1 * var(--spacing-4)) calc(-1 * var(--spacing-4)); padding: var(--spacing-3) var(--spacing-4) calc(var(--spacing-4) + env(safe-area-inset-bottom)); background: var(--popup); border-top: 1px solid var(--border); }
 .foot button { justify-content: center; min-height: 2.8rem; }
 .save { flex: 1; }
+.date { display: flex; flex-direction: column; gap: 6px; }
+.wrong { color: var(--destructive, #e5484d); }

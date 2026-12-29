@@ -31,7 +31,7 @@ export default function Envelopes({ api }: { api: Api }) {
     { name: "labels", label: "Só lançamentos com o rótulo", optional: true },
   ];
   const edit = (b?: planner.Budget) => setForm({
-    title: b ? "Editar envelope" : "Novo envelope",
+    title: b ? "Editar limite" : "Novo limite",
     fields,
     initial: b ? { ...b, owner: ownerOf(b), accountIds: all?.budgets.find((x) => x.id === b.id)?.accountIds ?? [], labels: b.labels.join(", ") } : { period: "month", owner: me },
     onSubmit: ({ labels, ...v }) => save("budgets", { ...v, labels: String(labels).split(",").map((x) => x.trim()).filter(Boolean), archived: false }, b?.id),
@@ -44,8 +44,8 @@ export default function Envelopes({ api }: { api: Api }) {
         <div><span className={s.eyebrow}>Já gasto neste mês</span><b className={s.big}>{planner.money(used)}</b></div>
         <div><span className={s.eyebrow}>Ainda dá para gastar neles</span><b className={s.big}>{planner.money(month.reduce((t, b) => t + Math.max(0, b.amount - planner.spent(data, b)), 0))}</b></div>
       </div>
-      <p className={s.muted}>Envelope é só para gasto que varia, como comida e combustível. Conta com valor e data certos vai em "A pagar".</p>
-      <button className={`${s.btn} ${s.main_btn}`} onClick={() => edit()}>Novo envelope</button>
+      <p className={s.muted}>Limite é só para gasto que varia, como comida e gasolina. Conta com valor e data certos vai em "A pagar".</p>
+      <button className={`${s.btn} ${s.main_btn}`} onClick={() => edit()}>Novo limite</button>
       <div className={s.grid} style={{ marginTop: "var(--spacing-3)" }}>
         {list.map((b) => {
           const value = planner.spent(data, b);
