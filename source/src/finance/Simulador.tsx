@@ -3,11 +3,12 @@ import { useSearchParams } from "react-router";
 import { planner } from "../helpers/planner";
 import { type Api, run } from "../lib/forms";
 import Laboratorio from "./Laboratorio";
+import PossoComprar from "./PossoComprar";
 import { Money } from "./fields";
 import s from "../components/Shell.module.css";
 import c from "./finance.module.css";
 
-const modes = { livre: "Simular", quanto: "O que posso" } as const;
+const modes = { facil: "Posso comprar?", quanto: "O que posso", livre: "Avançado" } as const;
 const monthName = (day: string) => new Date(`${day.slice(0, 7)}-15T12:00`).toLocaleDateString("pt-BR", { month: "short", year: "numeric" }).replace(".", "");
 
 /** a visão geral: o que cabe hoje e o que passa a caber */
@@ -65,13 +66,14 @@ function Quanto({ api }: { api: Api }) {
 
 export default function Simulador({ api }: { api: Api }) {
   const [params, setParams] = useSearchParams();
-  const mode: keyof typeof modes = params.get("m") === "quanto" ? "quanto" : "livre";
+  const m = params.get("m");
+  const mode: keyof typeof modes = m === "quanto" || m === "livre" ? m : "facil";
   return (
     <>
       <div className={s.tools} style={{ marginBottom: "var(--spacing-4)" }} role="group" aria-label="O que simular">
         {Object.entries(modes).map(([id, label]) => <button key={id} className={`${s.btn} ${mode === id ? s.on : ""}`} aria-pressed={mode === id} onClick={() => { setParams({ aba: "comprar", m: id }, { replace: true }); }}>{label}</button>)}
       </div>
-      {mode === "quanto" ? <Quanto api={api} /> : <Laboratorio api={api} />}
+      {mode === "quanto" ? <Quanto api={api} /> : mode === "livre" ? <Laboratorio api={api} /> : <PossoComprar api={api} />}
     </>
   );
 }

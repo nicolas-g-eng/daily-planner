@@ -1,0 +1,33 @@
+.wrap { display: grid; gap: var(--spacing-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 900px) { .wrap { grid-template-columns: minmax(19rem, 2fr) 3fr; } }
+.right { display: grid; gap: var(--spacing-4); min-width: 0; }
+.value { display: grid; gap: 4px; margin-top: var(--spacing-3); font-size: 0.82rem; color: var(--muted-foreground); }
+.value input { width: 100%; min-width: 0; }
+.wrap section > input:first-child { width: 100%; }
+.price { font-size: 1.6rem !important; font-weight: 600; }
+.wrap input[type="range"] { width: 100%; height: 2.4rem; accent-color: var(--primary); }
+.chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: var(--spacing-3) 0; }
+.slider { display: grid; margin-top: var(--spacing-3); }
+.slider span { display: flex; justify-content: space-between; gap: 12px; font-size: 0.9rem; }
+.verdict { padding: var(--spacing-4); border-radius: var(--radius); border-left: 5px solid; margin-bottom: var(--spacing-3); }
+.verdict b { font-size: 1.3rem; }
+.verdict p { margin: 6px 0 0; }
+.yes { border-color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
+.no { border-color: var(--error); background: color-mix(in srgb, var(--error) 14%, transparent); }
+.fix { width: 100%; margin-bottom: var(--spacing-3); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tiles div { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); }
+.tiles span { font-size: 0.75rem; color: var(--muted-foreground); }
+.tiles b { font-size: 1.15rem; }
+.key { display: flex; gap: 16px; font-size: 0.78rem; color: var(--muted-foreground); }
+.key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+.months { list-style: none; margin: var(--spacing-2) 0 0; padding: 0; }
+.months li { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr) 7rem; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); font-size: 0.82rem; }
+.months div { display: grid; gap: 3px; }
+.months i { display: block; height: 8px; }
+.months em { display: block; height: 100%; border-radius: 99px; }
+.a { background: color-mix(in srgb, var(--muted-foreground) 55%, transparent); }
+.b { background: var(--success); }
+.neg { background: var(--error); }
+.months p { display: flex; flex-direction: column; align-items: flex-end; margin: 0; white-space: nowrap; }
+.months small { color: var(--muted-foreground); }
