@@ -1,3 +1,4 @@
+import MonthRange, { resolve, monthValue, type Range } from "../components/MonthRange";
 import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Banknote, Car, Copy, CreditCard, Home, Landmark, Pencil, Repeat, ShoppingBag, Trash2, TrendingUp, type LucideIcon } from "lucide-react";
@@ -11,11 +12,10 @@ import s from "../components/Shell.module.css";
 import c from "./finance.module.css";
 
 const KEY = "dp.simulacao";
-type State = { blocks: sim.Block[]; months: number; envelopes: boolean; real: boolean };
+type State = { view?: Range; blocks: sim.Block[]; months: number; envelopes: boolean; real: boolean };
 const empty: State = { blocks: [], months: 12, envelopes: true, real: false };
 const load = (): State => { try { return { ...empty, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch { return empty; } };
 
-const horizons = [[3, "3 meses"], [6, "6 meses"], [12, "1 ano"], [24, "2 anos"], [60, "5 anos"], [120, "10 anos"], [360, "30 anos"]] as const;
 /* Modelos: só preenchem valores de partida; tudo continua editável. Taxas pesquisadas em dez/2026. */
 const templates: [string, sim.Kind, Partial<sim.Block>, LucideIcon, string][] = [
   ["Compra à vista", "gasto", { name: "Compra", value: 500 }, ShoppingBag, "#2b7de0"],
@@ -36,7 +36,11 @@ export default function Laboratorio({ api }: { api: Api }) {
   const [state, setState] = useState<State>(load);
   const [name, setName] = useState("");
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* só o rascunho */ } }, [state]);
-  const { blocks, months, envelopes, real } = state;
+  const { blocks, envelopes, real } = state;
+  const view = state.view ?? { id: "12", a: 0, b: 11 };
+  const [viewFrom, viewTo] = resolve(view, 0, 120);
+  // a resposta olha no mínimo 12 meses; o período só escolhe o que aparece
+  const months = Math.max(12, viewTo + 1);
   const cushion = data.prefs.cushion;
   const set = (p: Partial<State>) => setState((x) => ({ ...x, ...p }));
   const change = (id: string, p: Partial<sim.Block>) => setState((x) => ({ ...x, blocks: x.blocks.map((b) => (b.id === id ? { ...b, ...p } : b)) }));
@@ -58,6 +62,9 @@ export default function Laboratorio({ api }: { api: Api }) {
   const after = useMemo(() => sim.points(base, result.values, result.events), [base, result]);
   const before = useMemo(() => sim.points(base, base.values, []), [base]);
   const active = blocks.some((b) => b.on);
+  const cut = <T extends { day: string }>(list: T[]) => { const some = list.filter((p) => p.day.slice(0, 7) >= monthValue(viewFrom) && p.day.slice(0, 7) <= monthValue(viewTo)); return some.length > 1 ? some : list.filter((p) => p.day.slice(0, 7) <= monthValue(viewTo)).slice(-2); };
+  const shownEnd = cut(after).at(-1)?.value ?? result.final;
+  const shownBase = cut(before).at(-1)?.value ?? result.baseFinal;
   const saved = data.items.filter((i) => i.kind === "cenario" && !i.archived);
   const wishes = data.items.filter((i) => i.kind === "wish" && !i.archived && !i.done);
 
@@ -91,16 +98,16 @@ export default function Laboratorio({ api }: { api: Api }) {
               <p>Para fechar, falta {planner.money(result.upfront)} de uma vez{result.monthly ? `, ou ${planner.money(result.monthly)} a mais por mês desde o começo` : ""}.
                 {active && (hints.from && hints.from > planner.today() ? ` Adiando, passa a caber começando em ${month(hints.from)}.` : !hints.from ? " Adiar não resolve dentro deste período." : "")}</p>
             )}
+            <MonthRange value={view} onChange={(v) => set({ view: v })} min={0} />
             <div className={c.controls}>
-              <label>Olhar até<select className={s.field} value={months} onChange={(e) => set({ months: Number(e.target.value) })}>{horizons.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-              <label className={c.check}><input type="checkbox" checked={envelopes} onChange={(e) => set({ envelopes: e.target.checked })} />Contar os limites de gasto (dia a dia)</label>
+                            <label className={c.check}><input type="checkbox" checked={envelopes} onChange={(e) => set({ envelopes: e.target.checked })} />Contar os limites de gasto (dia a dia)</label>
               {drift < -1 && <label className={c.check}><input type="checkbox" checked={real} onChange={(e) => set({ real: e.target.checked })} />Usar meu ritmo real ({planner.money(drift)} por mês)</label>}
             </div>
-            <Route series={after} other={active ? before : undefined} height={260} long={months > 12} />
+            <Route series={cut(after)} other={active ? cut(before) : undefined} height={260} long={viewTo - viewFrom > 12} />
             <p className={s.muted}>{base.days > 200 ? "Cada ponto é o pior saldo do mês." : "Saldo dia a dia."}{active ? " Linha cheia: com o cenário. Pontilhada: sem." : ""}</p>
             <dl className={c.sum}>
-              <div><dt>Saldo no fim do período</dt><dd className={result.final < 0 ? s.bad : ""}>{planner.money(result.final)}</dd></div>
-              {active && <div><dt>Diferença que o cenário faz</dt><dd>{planner.money(result.final - result.baseFinal)}</dd></div>}
+              <div><dt>Saldo no fim do período</dt><dd className={shownEnd < 0 ? s.bad : ""}>{planner.money(shownEnd)}</dd></div>
+              {active && <div><dt>Diferença que o cenário faz</dt><dd>{planner.money(shownEnd - shownBase)}</dd></div>}
             </dl>
             {active && (
               <div className={c.saveRow}>

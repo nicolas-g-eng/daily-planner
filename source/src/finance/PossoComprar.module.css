@@ -31,3 +31,5 @@
 .neg { background: var(--error); }
 .months p { display: flex; flex-direction: column; align-items: flex-end; margin: 0; white-space: nowrap; }
 .months small { color: var(--muted-foreground); }
+.scroll { max-height: 30rem; overflow-y: auto; }
+.pick { width: 100%; min-width: 0; }

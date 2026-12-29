@@ -2,16 +2,17 @@
 import React, { useEffect, useState } from "react";
 import { planner } from "../helpers/planner";
 import { Lines } from "../components/Trend";
+import MonthRange, { resolve, monthValue, monthOffset, type Range } from "../components/MonthRange";
 import { type Api } from "../lib/forms";
 import s from "../components/Shell.module.css";
 import k from "./PossoComprar.module.css";
 
 const names = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-const MAX = 60;
+const MAX = 120;
 const round = (v: number) => Math.round(v * 100) / 100;
 const KEY = "nk-compra";
-type State = { what: string; price: number; way: "juntar" | "parcelar"; by: "valor" | "prazo"; save: number; until: number; have: number; parts: number; start: number; juros: string };
-const initial: State = { what: "", price: 3000, way: "juntar", by: "valor", save: 500, until: 6, have: 0, parts: 10, start: 1, juros: "" };
+type State = { what: string; price: number; way: "juntar" | "parcelar"; by: "valor" | "prazo"; save: number; until: number; have: number; parts: number; start: number; juros: string; view: Range };
+const initial: State = { what: "", price: 3000, way: "juntar", by: "valor", save: 500, until: 6, have: 0, parts: 10, start: 1, juros: "", view: { id: "12", a: 1, b: 12 } };
 const load = (): State => { try { return { ...initial, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch { return initial; } };
 
 /** livre em cada mês (1 = mês que vem): o que entra, menos contas, blocos e reservas ainda ativas */
@@ -50,14 +51,14 @@ export default function PossoComprar({ api }: { api: Api }) {
   if (juntar && v.by === "valor") {
     perMonth = v.save;
     end = perMonth > 0 ? Math.ceil(need / perMonth) : Infinity;
-    if (end > MAX) { ok = false; headline = "Assim não chega"; detail = "Guardando esse valor passaria de 5 anos. Aumente quanto guardar."; end = MAX; }
+    if (end > MAX) { ok = false; headline = "Assim não chega"; detail = "Guardando esse valor passaria de 10 anos. Aumente quanto guardar."; end = MAX; }
     else headline = `Dá para comprar em ${mes(end)}`;
   } else if (juntar) {
     end = v.until;
     perMonth = Math.ceil(need / end);
     ok = pile[end] >= need;
     headline = ok ? `Guardando ${planner.money(perMonth)} por mês, compra em ${mes(end)}` : `Até ${mes(end)} não dá`;
-    if (!ok) detail = `Juntando tudo que sobra, até lá tu teria ${planner.money(pile[end] + v.have)}. ${soonest >= 0 ? `O mais cedo é ${mes(soonest)}.` : "Nem em 5 anos cabe."}`;
+    if (!ok) detail = `Juntando tudo que sobra, até lá tu teria ${planner.money(pile[end] + v.have)}. ${soonest >= 0 ? `O mais cedo é ${mes(soonest)}.` : "Nem em 10 anos cabe."}`;
   } else {
     const rate = (planner.num(v.juros || "0") || 0) / 100;
     perMonth = round(planner.pmt(price, rate, v.parts));
@@ -86,13 +87,16 @@ export default function PossoComprar({ api }: { api: Api }) {
     fix = { label: `Ver o mais cedo: ${mes(soonest)}`, go: () => set({ by: "prazo", until: soonest }) };
   }
 
-  const shown = Math.min(MAX, Math.max(12, Math.min(end + 2, 24)));
-  const rows = months.slice(1, shown + 1).map((m, j) => ({ ...m, i: j + 1, after: after(j + 1) }));
+  const [a, b] = resolve(v.view, 1, MAX, end);
+  const rows = months.slice(a, b + 1).map((m, j) => ({ ...m, i: a + j, after: after(a + j) }));
+  const sum = (f: (r: (typeof rows)[number]) => number) => round(rows.reduce((t, r) => t + f(r), 0));
+  const title = a === b ? mes(a) : `${mes(a)} a ${mes(b)}`;
   const most = Math.max(1, ...rows.map((r) => Math.max(Math.abs(r.free), Math.abs(r.after))));
   const next = months[1];
   const during = months.map((_, i) => i).filter((i) => i > 0 && active(i));
   const average = during.length ? round(during.reduce((t, i) => t + after(i), 0) / during.length) : next.free;
   const line = months.slice(0, Math.min(MAX, Math.max(end, 6)) + 1);
+  const pick = (label: string, i: number, go: (n: number) => void) => <input type="month" className={`${s.field} ${k.pick}`} aria-label={label} min={monthValue(1)} max={monthValue(MAX)} value={monthValue(Math.max(1, Math.min(MAX, i)))} onChange={(e) => e.target.value && go(Math.max(1, Math.min(MAX, monthOffset(e.target.value))))} />;
   const tile = (label: string, value: number) => <div><span>{label}</span><b className={value < 0 ? s.bad : ""}>{planner.money(value)}</b></div>;
   const bar = (value: number, cls: string) => <i><em className={value < 0 ? k.neg : cls} style={{ width: `${(Math.abs(value) / most) * 100}%` }} /></i>;
 
@@ -111,10 +115,12 @@ export default function PossoComprar({ api }: { api: Api }) {
         {juntar ? <>
           <Slider label="Guardar por mês" value={v.by === "valor" ? v.save : perMonth} set={(x) => set({ save: x, by: "valor" })} min={50} max={Math.max(5000, Math.ceil(price / 1000) * 100)} step={50} show={planner.money(v.by === "valor" ? v.save : perMonth)} />
           <Slider label="Quero até" value={v.by === "prazo" ? v.until : end} set={(x) => set({ until: x, by: "prazo" })} min={1} max={MAX} step={1} show={`${mes(Math.max(1, Math.min(MAX, end)))} (${end} ${end === 1 ? "mês" : "meses"})`} />
+          {pick("Quero até o mês", end, (n) => set({ until: n, by: "prazo" }))}
           <label className={k.value}>Já tenho guardado para isso (R$)<input className={s.field} inputMode="decimal" defaultValue={v.have || ""} placeholder="0" onChange={(e) => set({ have: planner.num(e.target.value || "0") || 0 })} /></label>
         </> : <>
           <Slider label="Parcelas" value={v.parts} set={(x) => set({ parts: x })} min={2} max={48} step={1} show={`${v.parts}x`} />
           <Slider label="Primeira parcela" value={v.start} set={(x) => set({ start: x })} min={1} max={24} step={1} show={mes(v.start)} />
+          {pick("Mês da primeira parcela", v.start, (n) => set({ start: n }))}
           <label className={k.value}>Juros ao mês (%)<input className={s.field} inputMode="decimal" value={v.juros} placeholder="sem juros" onChange={(e) => set({ juros: e.target.value })} /></label>
         </>}
       </section>
@@ -133,8 +139,16 @@ export default function PossoComprar({ api }: { api: Api }) {
 
         <section className={s.card}>
           <h2>Quanto fica livre em cada mês</h2>
+          <MonthRange value={v.view} onChange={(view) => set({ view })} max={MAX} end={end} />
+          <p className={s.muted}>No período: {title}</p>
+          <div className={k.tiles}>
+            {tile("Entra", sum((r) => r.income))}
+            {tile("Sai, sem a compra", -sum((r) => r.out))}
+            {tile("Livre somado, sem a compra", sum((r) => r.free))}
+            {tile("Livre somado, com a compra", sum((r) => r.after))}
+          </div>
           <p className={k.key}><span><i className={k.a} />sem a compra</span><span><i className={k.b} />com a compra</span></p>
-          <ul className={k.months}>
+          <ul className={`${k.months} ${k.scroll}`}>
             {rows.map((r) => <li key={r.ym}><span>{mes(r.i)}</span><div>{bar(r.free, k.a)}{bar(r.after, k.b)}</div><p><small>{planner.money(r.free)}</small><b className={r.after < 0 ? s.bad : ""}>{planner.money(r.after)}</b></p></li>)}
           </ul>
         </section>
