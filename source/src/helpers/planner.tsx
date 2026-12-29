@@ -160,11 +160,14 @@ export namespace planner {
     payment <= 0 ? 0 : system === "sac" ? payment / (1 / n + i) : i > 0 ? (payment * (1 - (1 + i) ** -n)) / i : payment * n;
 
   /** o que sobra por mês daqui a k meses: recebimentos − contas que ainda existirem − envelopes */
-  export function surplus(d: Data, k = 1) {
+  /** um mês "normal": k = 0 é o mês que vem. Só conta o que já começou e ainda não terminou naquele mês. */
+  export function surplus(d: Data, k = 0) {
     let income = 0, bills = 0;
+    const { start, end } = range("month", addMonths(today().slice(0, 8) + "01", k + 1));
     for (const p of d.planned) {
       if (!p.active || p.frequency === "once") continue;
-      if (p.remaining !== null && p.remaining <= k * (p.frequency === "week" ? 4.33 : p.frequency === "fortnight" ? 2.17 : p.frequency === "year" ? 1 / 12 : 1)) continue;
+      if (p.frequency !== "year" && p.nextDate > end) continue;
+      if (p.remaining !== null && (p.remaining <= 0 || nextDue(p, p.remaining - 1) < start)) continue;
       const v = perMonth(p) * rateOf(d, currencyOf(d, p.accountId));
       if (v > 0) income += v; else bills -= v;
     }
@@ -177,8 +180,9 @@ export namespace planner {
     for (let k = 1; k <= months; k++) {
       const value = surplus(d, k).value;
       if (Math.abs(value - out[out.length - 1].value) < 0.01) continue;
-      const ended = d.planned.filter((p) => p.active && p.remaining !== null && p.frequency === "month" && p.remaining <= k && p.remaining > k - 1).map((p) => p.name);
-      out.push({ month: addMonths(start, k), k, value, ended });
+      const before = range("month", addMonths(start.slice(0, 8) + "01", k));
+      const ended = d.planned.filter((p) => p.active && p.remaining !== null && p.remaining > 0 && p.frequency !== "once" && nextDue(p, p.remaining - 1) >= before.start && nextDue(p, p.remaining - 1) <= before.end).map((p) => p.name);
+      out.push({ month: addMonths(start.slice(0, 8) + "01", k + 1), k, value, ended });
     }
     return out;
   }

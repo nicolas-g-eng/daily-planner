@@ -64,10 +64,8 @@ export default function Goals() {
   const saving = all.filter((g) => !g.closed && g.current < g.target);
   const reserved = all.filter((g) => !g.closed).reduce((t, g) => t + Math.min(g.current, g.target), 0);
   const available = Math.round((money.value - reserved) * 100) / 100;
-  // parcela que acaba em até 2 meses não entra na conta do mês comum
-  const fixed = data.planned.filter((x) => x.active && (x.remaining === null || x.remaining > 2)).reduce((t, x) => t + planner.perMonth(x) * planner.rateOf(data, planner.currencyOf(data, x.accountId)), 0);
-  const envelopes = data.budgets.filter((b) => !b.archived && b.period === "month").reduce((t, b) => t + b.amount, 0);
-  const room = fixed - envelopes;
+  // a mesma conta do Dinheiro: o que sobra no mês que vem
+  const room = planner.surplus(data).value;
   const committed = saving.reduce((t, g) => t + (g.perMonth ?? 0), 0);
 
   /** a resposta aparece enquanto se digita */
@@ -198,7 +196,7 @@ export default function Goals() {
         <b className={s.hero}>{planner.money(Math.max(0, available))}</b>
         {available < 0 && <p className={s.bad}>⚠ Ainda faltam {planner.money(-available)} para cobrir as contas, os limites de gasto e o reservado até {planner.br(money.until).slice(0, 5)}.</p>}
         <div className={c.nums}>
-          <div><span>Sobra num mês comum</span><b className={room < 0 ? s.bad : ""}>{planner.money(room)}</b></div>
+          <div><span>Sobra no mês que vem</span><b className={room < 0 ? s.bad : ""}>{planner.money(room)}</b></div>
           <div><span>Metas pedem por mês</span><b>{planner.money(committed)}</b></div>
           <div><span>Ainda livre por mês</span><b className={room - committed < 0 ? s.bad : s.good}>{planner.money(room - committed)}</b></div>
         </div>

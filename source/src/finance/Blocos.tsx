@@ -49,11 +49,13 @@ export default function Blocos({ api }: { api: Api }) {
 
   // um mês "normal": o que entra, o que é fixo e o que já está separado; parcela que só começa depois não entra antes da hora
   const at = (ahead: number) => {
-    const end = planner.range("month", planner.addMonths(month.start, ahead)).end;
-    const x = planner.surplus({ ...data, planned: data.planned.filter((p) => p.nextDate <= end) }, 0);
+    const { end } = planner.range("month", planner.addMonths(month.start, ahead));
+    const x = planner.surplus(data, ahead - 1);
     return { ...x, name: planner.range("month", end).label, free: x.value - perMonth };
   };
-  const next = at(1), later = at(2);
+  const next = at(1);
+  // o primeiro mês em que a conta muda
+  const later = Array.from({ length: 23 }, (_, i) => at(i + 2)).find((m) => Math.abs(m.free - next.free) >= 1);
 
   const months = Array.from({ length: 6 }, (_, i) => planner.range("month", planner.addMonths(month.start, i - 5)));
   const byPerson = (["a", "b"] as const).map((p) => ({ name: personName(data, p), color: `var(--person-${p})`, flows: months.map((m) => planner.flow(scope(data, p), m.start, m.end)) }));
@@ -148,7 +150,7 @@ export default function Blocos({ api }: { api: Api }) {
         <div className={s.row}><span className={s.grow}>Separado nos blocos de gasto</span><b className={s.bad}>{planner.money(0 - (next.envelopes))}</b></div>
         <div className={s.row}><span className={s.grow}>Vai para as reservas</span><b>{planner.money(0 - (perMonth))}</b></div>
         <div className={`${s.row} ${b.free}`}><span className={s.grow}>{next.free >= 0 ? `Livre em ${next.name}` : `Falta em ${next.name}`}</span><b className={next.free < 0 ? s.bad : s.good}>{planner.money(Math.abs(next.free))}</b></div>
-        {Math.abs(later.free - next.free) >= 1 && <p className={later.free < 0 ? s.bad : s.muted}>A partir de {later.name}: {later.free >= 0 ? `livre ${planner.money(later.free)}` : `faltam ${planner.money(-later.free)}`}.</p>}
+        {later && <p className={later.free < 0 ? s.bad : s.muted}>A partir de {later.name}: {later.free >= 0 ? `livre ${planner.money(later.free)}` : `faltam ${planner.money(-later.free)}`}.</p>}
       </section>
 
       <h2 className={b.title}>Para gastar este mês <button className={s.btn} onClick={() => limit()}>Novo bloco</button></h2>

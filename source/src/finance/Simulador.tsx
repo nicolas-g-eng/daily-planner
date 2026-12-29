@@ -52,7 +52,7 @@ function Quanto({ api }: { api: Api }) {
           <h2>Quando sobra mais</h2>
           {ladder.map((x) => (
             <div key={x.k} className={c.item}>
-              <div className={c.body}>{x.k === 0 ? "Hoje" : `A partir de ${monthName(x.month)}`}{x.ended.length > 0 && <div className={s.muted}>acaba: {x.ended.join(", ")}</div>}</div>
+              <div className={c.body}>{x.k === 0 ? "Mês que vem" : `A partir de ${monthName(x.month)}`}{x.ended.length > 0 && <div className={s.muted}>acaba: {x.ended.join(", ")}</div>}</div>
               <span className={`${c.value} ${x.value < 0 ? s.bad : ""}`}>{planner.money(x.value)} por mês</span>
             </div>
           ))}
