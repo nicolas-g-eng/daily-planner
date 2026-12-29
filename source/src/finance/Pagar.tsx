@@ -9,6 +9,7 @@ import Receber from "./Receber";
 import { Pic } from "../components/Photo";
 import pc from "../components/Photo.module.css";
 import { Bars } from "../components/Charts";
+import { PeriodPick, span, type Span } from "../components/Period";
 
 const monthShort = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 export const Lead = ({ data, due }: { data: planner.Data; due: planner.Due }) => <span className={c.lead}><CatDot data={data} category={due.plan?.categoryId} name={due.name} card={!!due.card} /></span>;
@@ -31,13 +32,13 @@ export default function Pagar({ api }: { api: Api }) {
   const [form, setForm] = useState<FormSpec>(null);
   const today = planner.today();
   const week = planner.addDays(today, 7);
-  const [days, setDays] = useState(45);
+  const [period, setPeriod] = useState<Span>(() => span("30"));
   const [query, setQuery] = useState("");
   const [account, setAccount] = useState("");
   const fold = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const match = (name: string, amount: number, id: string | null) => (!account || id === account) && fold(`${name} ${Math.abs(amount).toFixed(2).replace(".", ",")}`).includes(fold(query));
   const every = planner.dues(data, planner.addDays(today, 185));
-  const dues = every.filter((d) => d.date <= planner.addDays(today, days) && match(d.name, d.amount, d.plan?.accountId ?? d.card?.id ?? null));
+  const dues = every.filter((d) => d.date <= period.to && (period.from <= today || d.date >= period.from) && match(d.name, d.amount, d.plan?.accountId ?? d.card?.id ?? null));
   const toPay = -dues.reduce((t, d) => t + Math.min(0, d.brl), 0);
   const toGet = dues.reduce((t, d) => t + Math.max(0, d.brl), 0);
   const ahead = Array.from({ length: 6 }, (_, i) => planner.range("month", planner.addMonths(today.slice(0, 8) + "01", i)));
@@ -62,9 +63,9 @@ export default function Pagar({ api }: { api: Api }) {
         <button className={`${s.btn} ${s.main_btn}`} onClick={() => setForm(plannedForm(api))}>Nova conta ou parcela</button>
         <button className={s.btn} onClick={() => setForm(plannedForm(api, undefined, true))}>Novo recebimento</button>
       </div>
+      <PeriodPick value={period} onChange={setPeriod} />
       <div className={s.tools} style={{ marginBottom: "var(--spacing-3)" }}>
         <input className={`${s.field} ${c.search}`} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por nome ou valor" aria-label="Buscar contas" />
-        <select className={s.field} value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Período"><option value={15}>15 dias</option><option value={45}>45 dias</option><option value={90}>3 meses</option><option value={185}>6 meses</option></select>
         <select className={s.field} value={account} onChange={(e) => setAccount(e.target.value)} aria-label="Conta"><option value="">Todas as contas</option>{data.accounts.filter((a) => !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
       </div>
       <div className={s.stats}>

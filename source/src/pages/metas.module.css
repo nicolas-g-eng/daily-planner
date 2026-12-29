@@ -24,6 +24,5 @@
 .facts li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 5px 0; border-bottom: 1px solid var(--border); }
 .facts span { color: var(--muted-foreground); }
 .done summary { cursor: pointer; margin-bottom: var(--spacing-3); font-weight: 600; color: var(--muted-foreground); }
-.filter { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
-.filter > * { flex-shrink: 0; }
+.filter > select { flex: 1 1 9rem; min-width: 0; }
 .filter > .search { flex: 1 0 100%; }
