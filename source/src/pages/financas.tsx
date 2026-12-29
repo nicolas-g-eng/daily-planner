@@ -49,7 +49,10 @@ export default function Finance() {
       {tool && <p className={s.muted}><b>{tool[1]}.</b> {tool[2]}</p>}
       {current === "ferramentas" ? <Ferramentas /> : empty && current !== "mais" ? (
         <div className={s.card}><div className={s.empty}>Ainda não há conta. <Link to="/financas?aba=mais">Crie uma conta</Link> ou traga os dados em <Link to="/ajustes">Ajustes</Link>.</div></div>
-      ) : simple ? <><Blocos api={api} /><button className={s.btn} onClick={() => setConfig({ money: "completo" })}>Ver todos os gráficos e a comparação de nós dois</button></> : <>
+      ) : simple ? <><div className={s.tools} style={{ marginBottom: "var(--spacing-3)" }}>
+          <button className={s.btn} onClick={() => { setConfig({ money: "completo" }); setTimeout(() => document.getElementById("previsao")?.scrollIntoView({ behavior: "smooth" }), 250); }}>Previsão do saldo</button>
+          <Link className={s.btn} to="/financas?aba=pagar">Contas planejadas</Link>
+        </div><Blocos api={api} /><button className={s.btn} onClick={() => setConfig({ money: "completo" })}>Ver todos os gráficos e a comparação de nós dois</button></> : <>
         {current === "resumo" && <p><button className={s.btn} onClick={() => setConfig({ money: "simples" })}>Voltar aos blocos</button></p>}
         {current === "resumo" && <Casal data={data} />}
         <View api={api} key={current + (params.get("f") ?? "") + (params.get("conta") ?? "")} />

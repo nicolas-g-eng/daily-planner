@@ -47,6 +47,12 @@ export default function Blocos({ api }: { api: Api }) {
   const perMonth = reserves.reduce((t, g) => t + (g.perMonth ?? 0), 0);
   const spending = data.budgets.filter((x) => !x.archived && x.period === "month");
 
+  // o que dá para gastar é o dinheiro que existe na conta, depois do cartão e das contas do mês; o plano não vira dinheiro
+  const bills = -planner.dues(data, month.end).filter((d) => !d.card && d.brl < 0 && data.accounts.find((a) => a.id === d.plan?.accountId)?.type !== "cartao").reduce((t, d) => t + d.brl, 0);
+  const real = Math.max(0, inCash - owed - bills);
+  const wanted = spending.reduce((t, x) => t + Math.max(0, x.amount - planner.spent(data, x)), 0);
+  const share = wanted > 0 ? Math.min(1, real / wanted) : 0;
+
   // um mês "normal": o que entra, o que é fixo e o que já está separado; parcela que só começa depois não entra antes da hora
   const at = (ahead: number) => {
     const { end } = planner.range("month", planner.addMonths(month.start, ahead));
@@ -153,10 +159,13 @@ export default function Blocos({ api }: { api: Api }) {
         {later && <p className={later.free < 0 ? s.bad : s.muted}>A partir de {later.name}: {later.free >= 0 ? `livre ${planner.money(later.free)}` : `faltam ${planner.money(-later.free)}`}.</p>}
       </section>
 
-      <h2 className={b.title}>Para gastar este mês <button className={s.btn} onClick={() => limit()}>Novo bloco</button></h2>
+      <h2 className={b.title}>Blocos do mês <button className={s.btn} onClick={() => limit()}>Novo bloco</button></h2>
+      <p className={s.muted}>Na conta {planner.money(inCash)}, cartão a pagar {planner.money(owed)}{bills > 0 ? `, contas até o fim do mês ${planner.money(bills)}` : ""}. Sobra para os blocos: <b>{planner.money(real)}</b>.</p>
       <div className={b.grid}>
         {spending.map((x) => {
           const used = planner.spent(data, x);
+          const left = Math.max(0, x.amount - used);
+          const have = Math.round(left * share * 100) / 100;
           const list = data.records.filter((r) => !r.voided && !r.transferId && !r.neutral && r.date.slice(0, 10) >= month.start && r.date.slice(0, 10) <= month.end
             && (!x.categoryIds.length || (r.categoryId && x.categoryIds.includes(r.categoryId))) && (!x.accountIds.length || x.accountIds.includes(r.accountId)) && (!x.labels.length || r.labels.some((l) => x.labels.includes(l))))
             .map((r) => ({ date: r.date, name: `${personName(data, whoOf(data, r))}: ${r.payee || r.note || "Sem nome"}`, value: r.amount })).sort((p, q) => q.date.localeCompare(p.date));
@@ -164,10 +173,11 @@ export default function Blocos({ api }: { api: Api }) {
             <section key={x.id} className={`${s.card} ${b.block}`}>
               <Pic src={x.image} />
               <h2>{x.name}</h2>
-              <strong className={used > x.amount ? s.bad : ""}>{planner.money(Math.abs(x.amount - used))}</strong>
-              <small>{used > x.amount ? "passou do separado" : "ainda dá para gastar"}</small>
+              <strong>{planner.money(have)}</strong>
+              <small>tem de verdade para gastar</small>
+              {used > x.amount && <small className={s.bad}>passou {planner.money(used - x.amount)} do planejado</small>}
               <Meter value={used} max={x.amount} over={used > x.amount} />
-              <small>gastou {planner.money(used)} de {planner.money(x.amount)}</small>
+              <small>gastou {planner.money(used)} de {planner.money(x.amount)} planejados{left - have >= 0.01 ? `; faltam entrar ${planner.money(left - have)}` : ""}</small>
               <div className={b.actions}>
                 <button className={`${s.btn} ${s.main_btn}`} onClick={() => setEntry({ preset: { kind: "out", categoryId: x.categoryIds[0] ?? "" } })} disabled={!x.categoryIds.length}>Gastei</button>
                 <button className={s.btn} onClick={() => limit(x)}>Editar</button>

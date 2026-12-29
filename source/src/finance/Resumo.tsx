@@ -199,7 +199,7 @@ export default function Resumo({ api }: { api: Api }) {
           <Daily days={last30} values={daily} onSelect={(i) => show(`Gastos de ${full(last30[i])}`, between(last30[i], last30[i], -1))} />
         </section>
 
-        <section className={`${d.card} ${d.w4}`}>
+        <section id="previsao" className={`${d.card} ${d.w4}`}>
           <Head title="Saldo previsto nas contas" sub="Com contas, recebimentos e os limites de gasto">{chips([30, 60, 180], days, setDays, " dias")}</Head>
           <div className={`${d.big} ${f.low.value < 0 ? d.neg : ""}`}>{planner.money(f.low.value)}</div>
           <span className={d.note}>menor saldo, em {dm(f.low.day)}. No fim do período: {planner.money(f.left)}</span>
