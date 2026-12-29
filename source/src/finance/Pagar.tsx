@@ -6,6 +6,7 @@ import { type Api, run, plannedForm, payForm, transferForm, frequencies } from "
 import s from "../components/Shell.module.css";
 import c from "./finance.module.css";
 import Receber from "./Receber";
+import Dividas from "./Dividas";
 import { Pic } from "../components/Photo";
 import pc from "../components/Photo.module.css";
 import { config } from "../lib/config";
@@ -64,6 +65,7 @@ export default function Pagar({ api }: { api: Api }) {
         <button className={`${s.btn} ${s.main_btn}`} onClick={() => setForm(plannedForm(api))}>Nova conta ou parcela</button>
         <button className={s.btn} onClick={() => setForm(plannedForm(api, undefined, true))}>Novo recebimento</button>
       </div>
+      <Dividas data={data} />
       <PeriodPick value={period} onChange={setPeriod} />
       <div className={s.tools} style={{ marginBottom: "var(--spacing-3)" }}>
         <input className={`${s.field} ${c.search}`} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por nome ou valor" aria-label="Buscar contas" />

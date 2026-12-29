@@ -68,6 +68,8 @@ export function plannedForm({ data, save }: Api, p?: planner.Planned, income = f
     { name: "remaining", label: "Quantas parcelas faltam?", type: "number", optional: true, show: (v) => v.repeat === "parcel" || v.repeat === "other" },
     { name: "accountId", label: "Conta", type: "select", more: true, options: accOptions(data) },
     { name: "categoryId", label: "Categoria", type: "select", more: true, options: catOptions(data) },
+    { name: "to", label: "Pra quem?", optional: true, suggest: ["Pai", "Mãe", "Pai e mãe", "Banco", "Detran"].map((label) => ({ label })), show: (v) => v.kind === "out" },
+    { name: "debtTotal", label: "Valor total da dívida (se souber, mostra quanto já foi pago)", type: "money", optional: true, show: (v) => v.kind === "out" && (v.repeat === "parcel" || v.repeat === "once") },
     { name: "note", label: "Observação", more: true },
     { name: "total", label: "Valor total à vista (para calcular a parcela)", type: "money", optional: true, show: (v) => v.repeat === "parcel" },
     { name: "juros", label: "Juros ao mês, em % (vazio = sem juros)", optional: true, show: (v) => v.repeat === "parcel" },

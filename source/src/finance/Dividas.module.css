@@ -1,0 +1,20 @@
+.box { margin-bottom: var(--spacing-4); }
+.box h3 { margin: var(--spacing-4) 0 var(--spacing-2); font-size: 0.95rem; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 700px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.tiles div { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); }
+.tiles span, .tiles small, .who small, .debt small { color: var(--muted-foreground); font-size: 0.75rem; }
+.tiles b { font-size: 1.2rem; overflow-wrap: anywhere; }
+.who { display: grid; gap: 4px; padding: 6px 0; }
+.who > div, .debt summary > div { display: flex; justify-content: space-between; gap: 12px; }
+.who span, .debt summary > div span { font-weight: 600; white-space: nowrap; }
+.debt { border-bottom: 1px solid var(--border); padding: 10px 0; }
+.debt summary { display: grid; gap: 4px; cursor: pointer; list-style: none; }
+.debt summary::-webkit-details-marker { display: none; }
+.debt summary::after { content: "ver datas"; color: var(--primary); font-size: 0.75rem; }
+.debt[open] summary::after { content: "fechar"; }
+.debt ol { list-style: none; margin: 8px 0 0; padding: 0; max-height: 16rem; overflow-y: auto; }
+.debt li { display: flex; justify-content: space-between; padding: 4px 0; font-size: 0.85rem; border-top: 1px solid var(--border); }
+.relief { list-style: none; margin: 0; padding: 0; }
+.relief li { display: flex; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.relief b { flex: none; min-width: 3.6rem; }
