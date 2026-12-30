@@ -24,7 +24,6 @@ export default defineConfig(({ command }) => ({
         start_url: "./",
         scope: "./",
         display: "standalone",
-        orientation: "any",
         background_color: "#060a08",
         theme_color: "#060a08",
         categories: ["productivity", "finance"],
