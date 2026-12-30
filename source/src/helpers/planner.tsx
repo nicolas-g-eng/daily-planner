@@ -21,7 +21,7 @@ export namespace planner {
   export type Prefs = { nameA?: string; nameB?: string; colorA?: string; colorB?: string; avatarA?: string; avatarB?: string; cushion: number; gross?: number; margin?: number; saved?: number };
   export type Data = { items: Item[]; prefs: Prefs;
     accounts: Account[]; categories: Category[]; records: Rec[]; budgets: Budget[]; planned: Planned[]; moneyGoals: MoneyGoal[];
-    plans: Plan[]; planLog: PlanLog[]; maps: LifeMap[]; imports: Import[]; rates: Rate[]; habits: Habit[]; events: Event[]; tasks: import("./tasks").Task[]; taskLogs: import("./tasks").TaskLog[]; habitLogs: { habitId: string; day: string }[]; reviews: Review[];
+    plans: Plan[]; planLog: PlanLog[]; maps: LifeMap[]; imports: Import[]; rates: Rate[]; habits: Habit[]; events: Event[]; tasks: import("./tasks").Task[]; taskLogs: import("./tasks").TaskLog[]; habitLogs: { habitId: string; day: string; photo?: Attachment }[]; reviews: Review[];
   };
 
   export const areas = ["Pessoal", "Saúde", "Finanças", "Carreira", "Estudos", "Relacionamentos", "Família", "Lazer"];

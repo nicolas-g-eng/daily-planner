@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { planner } from "../helpers/planner";
 import { usePlanner } from "../helpers/usePlanner";
 import { useMe, ownerOf } from "../helpers/people";
+import { HabitCheck } from "../components/HabitCheck";
+import { ProofThumb } from "../components/Proof";
 import { Skeleton } from "../components/Skeleton";
 import s from "../components/Shell.module.css";
 import h from "./habitos.module.css";
@@ -32,7 +34,8 @@ export default function Habits() {
     while (marked(id, d)) { n++; d = planner.addDays(d, -1); }
     return n;
   };
-  const toggle = (id: string, day: string) => void act({ op: "habit", habitId: id, day }).catch(() => {});
+  const toggle = (id: string, day: string) => (photo?: planner.Attachment) => act({ op: "habit", habitId: id, day, photo });
+  const shots = (id: string) => data.habitLogs.filter((l) => l.habitId === id && l.photo && days.includes(l.day)).sort((a, b) => b.day.localeCompare(a.day));
   const add = (text: string) => { if (text.trim()) void save("habits", { name: text.trim(), archived: false, owner: me }).then(() => setName("")).catch(() => {}); };
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -48,10 +51,11 @@ export default function Habits() {
         <h2>Hoje {mine.length > 0 && <span>{mine.filter((x) => marked(x.id, today)).length} de {mine.length} feitos</span>}</h2>
         {mine.map((x) => (
           <div key={x.id} className={h.habit}>
-            <button type="button" className={`${h.check} ${marked(x.id, today) ? h.on : ""}`} aria-pressed={marked(x.id, today)} onClick={() => toggle(x.id, today)}>{marked(x.id, today) ? "✓" : ""}<span className={h.sr}>Fiz hoje: {x.name}</span></button>
+            <HabitCheck name={x.name} on={marked(x.id, today)} toggle={toggle(x.id, today)} className={(on, popping) => `${h.check} ${on ? h.on : ""} ${popping ? h.pop : ""}`}>{(on) => <>{on ? "✓" : ""}<span className={h.sr}>Fiz hoje: {x.name}</span></>}</HabitCheck>
             <div className={h.text}><b>{x.name}</b><small>{streak(x.id) === 1 ? "1 dia seguido" : `${streak(x.id)} dias seguidos`}</small></div>
-            <div className={h.week}>{days.map((d) => <button key={d} type="button" className={`${h.cell} ${marked(x.id, d) ? h.on : ""}`} aria-pressed={marked(x.id, d)} aria-label={`${x.name} em ${planner.br(d)}`} onClick={() => toggle(x.id, d)}><small>{"DSTQQSS"[new Date(`${d}T12:00:00`).getDay()]}</small>{d.slice(8)}</button>)}</div>
+            <div className={h.week}>{days.map((d) => <HabitCheck key={d} name={`${x.name} em ${planner.br(d)}`} label={`${x.name} em ${planner.br(d)}`} on={marked(x.id, d)} toggle={toggle(x.id, d)} className={(on, popping) => `${h.cell} ${on ? h.on : ""} ${popping ? h.pop : ""}`}>{() => <><small>{"DSTQQSS"[new Date(`${d}T12:00:00`).getDay()]}</small>{d.slice(8)}</>}</HabitCheck>)}</div>
             <button className={s.icon} aria-label={`Remover ${x.name}`} title="Remover" onClick={() => void save("habits", { archived: true }, x.id).catch(() => {})}>✕</button>
+            {shots(x.id).length > 0 && <div className={h.shots}>{shots(x.id).map((l) => <ProofThumb key={l.day} photo={l.photo!} label={`${x.name} em ${planner.br(l.day)}`} />)}</div>}
           </div>
         ))}
         {!mine.length && <div className={s.empty}>Nenhum hábito ainda. Toca numa ideia ou escreve o teu.</div>}

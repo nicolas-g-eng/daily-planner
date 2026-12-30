@@ -12,6 +12,7 @@ import { PeriodPick, span, back, type Span } from "../components/Period";
 import { Bars, Meter } from "../components/Charts";
 import { Pic } from "../components/Photo";
 import { Faces } from "../components/Couple";
+import { useProof, ProofThumb } from "../components/Proof";
 import { Skeleton } from "../components/Skeleton";
 import { type Api, run } from "../lib/forms";
 import s from "../components/Shell.module.css";
@@ -32,25 +33,29 @@ function Item({ row, api, edit }: { row: Row; api: Api; edit: (r: Row) => void }
   // a linha fica no lugar enquanto a comemoração toca, só depois vai para "Feitas"
   const [finishing, setFinishing] = useState(false);
   const busy = useRef(false);
-  const toggle = (el: HTMLElement) => {
-    if (busy.current) return;
-    const commit = () => run(api.act({ op: "task", taskId: task.id, due }));
-    if (log || calm()) return void commit();
+  const mark = useRef<HTMLButtonElement>(null);
+  const commit = (photo?: planner.Attachment) => run(api.act({ op: "task", taskId: task.id, due, photo }));
+  // foto enviada: comemora com a linha parada e só então grava
+  const proof = useProof(task.title, (photo) => {
+    if (calm()) return void commit(photo);
     busy.current = true;
     setFinishing(true);
-    celebrate(el);
-    setTimeout(async () => { await commit(); busy.current = false; setFinishing(false); }, 950);
-  };
+    if (mark.current) celebrate(mark.current);
+    setTimeout(async () => { await commit(photo); busy.current = false; setFinishing(false); }, 950);
+  });
+  const toggle = () => { if (!busy.current) log ? void commit() : proof.open(); };
   const checked = !!log || finishing;
   return (
     <div className={`${t.row} ${log ? t.done : ""} ${finishing ? t.finishing : ""}`}>
-      <button type="button" className={`${t.check} ${checked ? t.checked : ""}`} aria-pressed={checked} aria-label={`${log ? "Desmarcar" : "Marcar como feita"}: ${task.title}`} onClick={(e) => toggle(e.currentTarget)}>{checked && <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path pathLength={1} d="M4 12.5 9.5 18 20 6.5" /></svg>}</button>
+      <button ref={mark} type="button" className={`${t.check} ${checked ? t.checked : ""}`} aria-pressed={checked} aria-label={`${log ? "Desmarcar" : "Marcar como feita"}: ${task.title}`} onClick={toggle}>{checked && <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path pathLength={1} d="M4 12.5 9.5 18 20 6.5" /></svg>}</button>
       <button type="button" className={t.text} onClick={() => edit(row)}>
         <b><span>{task.priority === "high" && !log ? "Urgente: " : ""}{task.title}</span></b>
         <small className={late ? t.late : ""}>{when}</small>
         <small>{[`De ${name(row.owner)}`, task.area, rep].filter(Boolean).join(", ")}</small>
       </button>
       {task.image && <Pic src={task.image} />}
+      {log?.photo && <ProofThumb photo={log.photo} label={task.title} />}
+      {proof.element}
       <Faces who={log ? log.by : row.owner} />
     </div>
   );

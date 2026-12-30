@@ -1,0 +1,4 @@
+.shot { display: block; width: 100%; max-height: 60vh; object-fit: contain; border-radius: var(--radius); }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: var(--spacing-3); }
+.thumb { flex: none; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 9px; background: none; color: var(--muted-foreground); cursor: pointer; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; }

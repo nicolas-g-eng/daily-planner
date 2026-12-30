@@ -10,8 +10,8 @@ export type InputType =
   | { op: "transfer"; from: string; to: string; amount: number; received?: number; date: string; note: string }
   | { op: "pay"; id: string; date: string; amount?: number; attachments?: planner.Attachment[] }
   | { op: "batch"; puts: Put[] }
-  | { op: "habit"; habitId: string; day: string }
-  | { op: "task"; taskId: string; due: string }
+  | { op: "habit"; habitId: string; day: string; photo?: planner.Attachment }
+  | { op: "task"; taskId: string; due: string; photo?: planner.Attachment }
   | { op: "review"; horizon: string; period: string; good: string; improve: string; next: string; wheel: Record<string, number> };
 
 export type Put = { e: Entity; k: string; v: Record<string, unknown> };
@@ -90,13 +90,13 @@ export function puts(data: planner.Data, input: InputType): { puts: Put[]; id?: 
   }
   if (input.op === "habit") {
     const on = data.habitLogs.some((l) => l.habitId === input.habitId && l.day === input.day);
-    return { puts: [{ e: "habitLogs", k: `${input.habitId}|${input.day}`, v: { habitId: input.habitId, day: input.day, on: !on } }] };
+    return { puts: [{ e: "habitLogs", k: `${input.habitId}|${input.day}`, v: { habitId: input.habitId, day: input.day, on: !on, ...(!on && input.photo ? { photo: input.photo } : {}) } }] };
   }
   if (input.op === "task") {
     const k = `${input.taskId}|${input.due}`;
     const on = !data.taskLogs.some((l) => l.id === k && l.on);
     // quem marca é o dono do aparelho, mesmo que a tarefa seja da outra pessoa
-    return { puts: [{ e: "taskLogs", k, v: { taskId: input.taskId, due: input.due, on, by: device(), at: planner.today() } }] };
+    return { puts: [{ e: "taskLogs", k, v: { taskId: input.taskId, due: input.due, on, by: device(), at: planner.today(), ...(on && input.photo ? { photo: input.photo } : {}) } }] };
   }
   const { op, ...row } = input;
   return { puts: [{ e: "reviews", k: `${row.horizon}|${row.period}`, v: row }] };

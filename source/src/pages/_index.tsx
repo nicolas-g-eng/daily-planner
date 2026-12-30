@@ -18,6 +18,7 @@ import { counted } from "../components/Detail";
 import h from "./home.module.css";
 import Juntos, { Festa } from "../components/Juntos";
 import { TodayTasks } from "./tarefas";
+import { HabitCheck } from "../components/HabitCheck";
 import { useConfig, type Section } from "../lib/config";
 import { PeriodPick, span, type Span } from "../components/Period";
 import { Meter } from "../components/Charts";
@@ -116,7 +117,7 @@ export default function Today() {
           <div className={s.tools}>
             {habits.map((h) => {
               const on = data.habitLogs.some((l) => l.habitId === h.id && l.day === today);
-              return <button key={h.id} aria-pressed={on} className={`${s.btn} ${on ? s.on : ""}`} onClick={() => void act({ op: "habit", habitId: h.id, day: today }).catch(() => {})}>{on ? "✓ " : "○ "}{h.name}</button>;
+              return <HabitCheck key={h.id} name={h.name} on={on} toggle={(photo) => act({ op: "habit", habitId: h.id, day: today, photo })} className={(marked) => `${s.btn} ${marked ? s.on : ""}`}>{(marked) => <>{marked ? "✓ " : "○ "}{h.name}</>}</HabitCheck>;
             })}
           </div>
         </section>

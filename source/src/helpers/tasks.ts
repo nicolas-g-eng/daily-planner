@@ -3,7 +3,7 @@ import { planner } from "./planner";
 import { ownerOf, type Owner, type Person } from "./people";
 
 export type Task = { id: string; title: string; owner?: string; due: string; repeat: string; area: string; priority: string; note: string; image?: string; archived?: boolean; createdAt: string };
-export type TaskLog = { id: string; taskId: string; due: string; on: boolean; by: Person; at: string };
+export type TaskLog = { id: string; taskId: string; due: string; on: boolean; by: Person; at: string; photo?: import("./planner").planner.Attachment };
 export type State = "late" | "today" | "week" | "later" | "nodate" | "done";
 export type Row = { task: Task; due: string; state: State; log?: TaskLog; owner: Owner };
 

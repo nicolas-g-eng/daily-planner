@@ -74,7 +74,7 @@ export function build(ops: Iterable<Op>): planner.Data {
     })),
     habits: all("habits"),
     events: all<planner.Event & { archived?: boolean }>("events").filter((e) => !e.archived),
-    habitLogs: all<any>("habitLogs").filter((l) => l.on).map((l) => ({ habitId: l.habitId, day: l.day })),
+    habitLogs: all<any>("habitLogs").filter((l) => l.on).map((l) => ({ habitId: l.habitId, day: l.day, photo: l.photo })),
     reviews: all("reviews"),
     tasks: all("tasks"),
     taskLogs: all("taskLogs"),
