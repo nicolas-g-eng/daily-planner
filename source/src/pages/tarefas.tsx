@@ -1,9 +1,9 @@
 /* Tarefas dos dois: o que falta, o que venceu, o que já foi feito e quem fez. */
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Check } from "lucide-react";
 import { planner } from "../helpers/planner";
 import { usePlanner } from "../helpers/usePlanner";
+import { celebrate, calm } from "../helpers/celebrate";
 import { useMe, personName, type Owner, type Person } from "../helpers/people";
 import { read, days, areas, repeats, type Row, type State } from "../helpers/tasks";
 import { taskForm } from "../lib/taskForm";
@@ -29,11 +29,24 @@ function Item({ row, api, edit }: { row: Row; api: Api; edit: (r: Row) => void }
   const when = log ? `Feita por ${name(log.by)} em ${br(log.at)}${due && log.at > due ? `, ${days(due, log.at)} d atrasada` : ""}`
     : !due ? "Sem prazo" : late ? `Atrasada ${days(due, today)} ${days(due, today) === 1 ? "dia" : "dias"} (${br(due)})` : due === today ? "Vence hoje" : `Até ${br(due)}`;
   const rep = repeats.find((r) => r[0] === task.repeat && r[0])?.[1];
+  // a linha fica no lugar enquanto a comemoração toca, só depois vai para "Feitas"
+  const [finishing, setFinishing] = useState(false);
+  const busy = useRef(false);
+  const toggle = (el: HTMLElement) => {
+    if (busy.current) return;
+    const commit = () => run(api.act({ op: "task", taskId: task.id, due }));
+    if (log || calm()) return void commit();
+    busy.current = true;
+    setFinishing(true);
+    celebrate(el);
+    setTimeout(async () => { await commit(); busy.current = false; setFinishing(false); }, 950);
+  };
+  const checked = !!log || finishing;
   return (
-    <div className={`${t.row} ${log ? t.done : ""}`}>
-      <button type="button" className={`${t.check} ${log ? t.checked : ""}`} aria-pressed={!!log} aria-label={`${log ? "Desmarcar" : "Marcar como feita"}: ${task.title}`} onClick={() => run(api.act({ op: "task", taskId: task.id, due }))}>{log && <Check size={18} />}</button>
+    <div className={`${t.row} ${log ? t.done : ""} ${finishing ? t.finishing : ""}`}>
+      <button type="button" className={`${t.check} ${checked ? t.checked : ""}`} aria-pressed={checked} aria-label={`${log ? "Desmarcar" : "Marcar como feita"}: ${task.title}`} onClick={(e) => toggle(e.currentTarget)}>{checked && <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path pathLength={1} d="M4 12.5 9.5 18 20 6.5" /></svg>}</button>
       <button type="button" className={t.text} onClick={() => edit(row)}>
-        <b>{task.priority === "high" && !log ? "Urgente: " : ""}{task.title}</b>
+        <b><span>{task.priority === "high" && !log ? "Urgente: " : ""}{task.title}</span></b>
         <small className={late ? t.late : ""}>{when}</small>
         <small>{[`De ${name(row.owner)}`, task.area, rep].filter(Boolean).join(", ")}</small>
       </button>
