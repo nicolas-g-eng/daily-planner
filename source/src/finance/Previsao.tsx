@@ -24,7 +24,8 @@ export default function Previsao({ api }: { api: Api }) {
   const income = items.reduce((t, x) => t + Math.max(0, x.brl), 0);
   const bills = -items.reduce((t, x) => t + Math.min(0, x.brl), 0);
   const end = series[series.length - 1]?.value ?? f.cash;
-  const begin = series[0] ? series[0].value - series[0].items.reduce((t, x) => t + x.brl, 0) : f.cash;
+  // começando hoje, o ponto de partida é o que está na conta agora
+  const begin = from === today || !series[0] ? f.cash : series[0].value - series[0].items.reduce((t, x) => t + x.brl, 0);
   const spending = Math.max(0, Math.round((begin + income - bills - end) * 100) / 100);
   const low = series.reduce((m, x) => (x.value < m.value ? x : m), series[0]);
   const line = (label: string, value: number, strong = false) => (

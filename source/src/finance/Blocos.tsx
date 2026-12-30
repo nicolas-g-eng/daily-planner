@@ -58,9 +58,11 @@ export default function Blocos({ api }: { api: Api }) {
   const at = (ahead: number) => {
     const { end } = planner.range("month", planner.addMonths(month.start, ahead));
     const x = planner.surplus(data, ahead - 1);
-    return { ...x, name: planner.range("month", end).label, free: x.value - perMonth };
+    const held = planner.held(data, end.slice(0, 7));
+    return { ...x, end, held, name: planner.range("month", end).label, free: Math.round((x.value - held) * 100) / 100 };
   };
   const next = at(1);
+  const endBalance = planner.forecast(data, Math.round((Date.parse(next.end) - Date.parse(today)) / 86_400_000)).series.at(-1)?.value ?? inCash;
   // o primeiro mês em que a conta muda
   const later = Array.from({ length: 23 }, (_, i) => at(i + 2)).find((m) => Math.abs(m.free - next.free) >= 1);
 
@@ -108,9 +110,15 @@ export default function Blocos({ api }: { api: Api }) {
     <div className={b.page}>
       <div className={b.grid}>
         <section className={`${s.card} ${b.block}`}>
-          <h2>Livre</h2>
+          <h2>Livre em {next.name}</h2>
           <strong className={next.free < 0 ? s.bad : s.good}>{planner.money(next.free)}</strong>
-          <small>por mês, para fazer o que quiserem (depois das contas, blocos e reservas)</small>
+          <small>o que entra no mês menos contas, blocos e reservas dele. Não soma o que já está na conta.</small>
+          <div className={s.row}><span className={s.grow}>Na conta no fim de {next.name.split(" ")[0]} (previsto)</span><b className={endBalance < 0 ? s.bad : ""}>{planner.money(endBalance)}</b></div>
+          <small>Já com o vale que cai no dia 30 para o mês seguinte.</small>
+          <table className={b.people}>
+            <thead><tr><th>Depois</th><th>Livre</th></tr></thead>
+            <tbody>{[2, 3, 4, 5].map((n) => at(n)).map((m) => <tr key={m.end}><th>{m.name}</th><td className={m.free < 0 ? s.bad : s.good}>{planner.money(m.free)}</td></tr>)}</tbody>
+          </table>
         </section>
         <section className={`${s.card} ${b.block}`}>
           <h2>Conta conjunta</h2>
@@ -137,7 +145,7 @@ export default function Blocos({ api }: { api: Api }) {
         <section className={`${s.card} ${b.block}`}>
           <h2>Reservas</h2>
           <strong>{planner.money(saved)}</strong>
-          <small>{perMonth ? `guardando ${planner.money(perMonth)} por mês` : "defina quanto guardar por mês abaixo"}</small>
+          <small>{reserves.some((g) => g.perMonth) ? reserves.filter((g) => g.perMonth).map((g) => `${g.name}: ${planner.money(g.perMonth!)} por mês${g.from && g.from > today ? `, a partir de ${planner.range("month", g.from).label}` : ""}`).join("; ") : "defina quanto guardar por mês abaixo"}</small>
         </section>
       </div>
 
@@ -155,7 +163,7 @@ export default function Blocos({ api }: { api: Api }) {
         <div className={s.row}><span className={s.grow}>Entra por mês</span><b className={s.good}>{planner.money(next.income)}</b></div>
         <div className={s.row}><span className={s.grow}>Contas fixas e parcelas</span><b className={s.bad}>{planner.money(0 - (next.bills))}</b></div>
         <div className={s.row}><span className={s.grow}>Separado nos blocos de gasto</span><b className={s.bad}>{planner.money(0 - (next.envelopes))}</b></div>
-        <div className={s.row}><span className={s.grow}>Vai para as reservas</span><b>{planner.money(0 - (perMonth))}</b></div>
+        <div className={s.row}><span className={s.grow}>Vai para as reservas</span><b>{planner.money(0 - next.held)}</b></div>
         <div className={`${s.row} ${b.free}`}><span className={s.grow}>{next.free >= 0 ? `Livre em ${next.name}` : `Falta em ${next.name}`}</span><b className={next.free < 0 ? s.bad : s.good}>{planner.money(Math.abs(next.free))}</b></div>
         {later && <p className={later.free < 0 ? s.bad : s.muted}>A partir de {later.name}: {later.free >= 0 ? `livre ${planner.money(later.free)}` : `faltam ${planner.money(-later.free)}`}.</p>}
       </section>

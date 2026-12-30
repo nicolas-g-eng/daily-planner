@@ -18,10 +18,9 @@ const load = (): State => { try { return { ...initial, ...JSON.parse(localStorag
 /** livre em cada mês (1 = mês que vem): o que entra, menos contas, blocos e reservas ainda ativas */
 export function freeMonths(data: planner.Data) {
   const first = planner.today().slice(0, 8) + "01";
-  const reserves = data.moneyGoals.filter((g) => !g.closed && g.kind === "goal") as (planner.Data["moneyGoals"][number] & { perMonth?: number })[];
   return Array.from({ length: MAX + 1 }, (_, i) => {
     const ym = planner.addMonths(first, i).slice(0, 7);
-    const held = reserves.reduce((t, g) => t + (!g.due || g.due.slice(0, 7) >= ym ? g.perMonth ?? 0 : 0), 0);
+    const held = planner.held(data, ym);
     const x = planner.surplus(data, Math.max(0, i - 1));
     return { ym, income: x.income, out: round(x.bills + x.envelopes + held), free: round(x.value - held) };
   });

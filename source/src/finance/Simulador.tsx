@@ -23,7 +23,7 @@ function Quanto({ api }: { api: Api }) {
   const ladder = planner.steps(data);
   const past = [1, 2, 3].map((n) => { const r = planner.range("month", planner.addMonths(today.slice(0, 8) + "01", -n)); const x = planner.flow(data, r.start, r.end); return x.income - x.expense; });
   const real = past.reduce((a, b) => a + b, 0) / past.length;
-  const room = Math.max(0, now.value - margin);
+  const room = Math.max(0, ladder[0].value - margin);
   const set = (k: keyof planner.Prefs) => (v: number) => run(save("prefs", { [k]: v }, "main"));
 
   return (
@@ -39,8 +39,9 @@ function Quanto({ api }: { api: Api }) {
             <div><dt>Entra por mês</dt><dd>{planner.money(now.income)}</dd></div>
             <div><dt>Contas fixas e parcelas</dt><dd>− {planner.money(now.bills)}</dd></div>
             <div><dt>Limites de gasto</dt><dd>− {planner.money(now.envelopes)}</dd></div>
+            {now.value - ladder[0].value > 0 && <div><dt>Guardado nas reservas</dt><dd>− {planner.money(now.value - ladder[0].value)}</dd></div>}
             <div><dt>Folga que você quer manter</dt><dd>− {planner.money(margin)}</dd></div>
-            <div><dt>Sobra para parcela nova</dt><dd className={now.value - margin < 0 ? s.bad : ""}>{planner.money(now.value - margin)}</dd></div>
+            <div><dt>Sobra para parcela nova</dt><dd className={ladder[0].value - margin < 0 ? s.bad : ""}>{planner.money(ladder[0].value - margin)}</dd></div>
           </dl>
           <p className={real < now.value - 200 ? c.late : s.muted}>{real < now.value - 200 ? "⚠ " : ""}Na prática, a média dos últimos 3 meses foi {planner.money(real)} por mês.{real < now.value - 200 && " Menos que o plano: decida pela realidade."}</p>
           <div className={c.form}>

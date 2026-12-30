@@ -66,7 +66,7 @@ export default function Goals() {
   const available = Math.round((money.value - reserved) * 100) / 100;
   // a mesma conta do Dinheiro: o que sobra no mês que vem
   const room = planner.surplus(data).value;
-  const committed = saving.reduce((t, g) => t + (g.perMonth ?? 0), 0);
+  const committed = planner.held(data, planner.addMonths(today.slice(0, 8) + "01", 1).slice(0, 7));
 
   /** a resposta aparece enquanto se digita */
   const answer = (v: Values, g?: planner.MoneyGoal) => {

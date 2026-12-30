@@ -8,7 +8,7 @@ export namespace planner {
   export type Rec = { owner?: string; neutral: boolean; bankRef: string; rate: number | null; attachments: Attachment[]; id: string; accountId: string; categoryId: string | null; amount: number; date: string; payee: string; note: string; labels: string[]; transferId: string | null; source: string; voided: boolean };
   export type Budget = { image?: string; owner?: string; id: string; name: string; period: string; amount: number; categoryIds: string[]; accountIds: string[]; labels: string[]; archived: boolean };
   export type Planned = { image?: string; owner?: string; split?: string; note: string; check: boolean; id: string; name: string; amount: number; accountId: string | null; categoryId: string | null; nextDate: string; frequency: string; remaining: number | null; active: boolean };
-  export type MoneyGoal = { image?: string; moves?: { date: string; value: number }[]; owner?: string; perMonth?: number; priority?: string; link?: string; id: string; kind: string; name: string; target: number; current: number; due: string | null; note: string; closed: boolean };
+  export type MoneyGoal = { image?: string; moves?: { date: string; value: number }[]; owner?: string; perMonth?: number; priority?: string; link?: string; from?: string | null; id: string; kind: string; name: string; target: number; current: number; due: string | null; note: string; closed: boolean };
   export type Plan = { image?: string; owner?: string; repeat: string; priority: string; time: string; goal: number; done: number; unit: string; nextId: string; id: string; parentId: string | null; title: string; horizon: string; due: string; area: string; status: string; progress: number; notes: string; reschedules: number; createdAt: string };
   export type PlanLog = { planId: string; at: string; event: string };
   export type MapNode = { id: string; parent: string | null; x: number; y: number; text: string; kind: string; status: string; note: string; discarded: boolean; collapsed: boolean; chance: number | null; planId: string | null };
@@ -114,7 +114,7 @@ export namespace planner {
     for (const a of d.accounts) {
       if (a.archived) continue;
       const v = balance(d, a) * rateOf(d, a.currency);
-      if (a.type === "cartao") card += v; else cash += v;
+      if (a.type === "cartao") card += v; else if (!/reserva/i.test(a.name)) cash += v;
     }
     const list = dues(d, end, start);
     for (const x of options.extra ?? []) {
@@ -163,24 +163,37 @@ export namespace planner {
 
   /** o que sobra por mês daqui a k meses: recebimentos − contas que ainda existirem − envelopes */
   /** um mês "normal": k = 0 é o mês que vem. Só conta o que já começou e ainda não terminou naquele mês. */
+  /** o que as reservas pedem num mês (AAAA-MM): só as que já começaram, não venceram e não encheram */
+  export const held = (d: Data, ym: string) => d.moneyGoals.filter((g) => !g.closed && g.kind === "goal" && g.current < (g.target || Infinity)
+    && (!g.from || g.from.slice(0, 7) <= ym) && (!g.due || g.due.slice(0, 7) >= ym)).reduce((t, g) => t + (g.perMonth ?? 0), 0);
+
+  /** o mês como ele vai ser: conta cada vencimento que cai nele (psicóloga 2 ou 3 vezes, parcela só enquanto existe) */
   export function surplus(d: Data, k = 0) {
     let income = 0, bills = 0;
     const { start, end } = range("month", addMonths(today().slice(0, 8) + "01", k + 1));
     for (const p of d.planned) {
-      if (!p.active || p.frequency === "once") continue;
-      if (p.frequency !== "year" && p.nextDate > end) continue;
-      if (p.remaining !== null && (p.remaining <= 0 || nextDue(p, p.remaining - 1) < start)) continue;
-      const v = perMonth(p) * rateOf(d, currencyOf(d, p.accountId));
-      if (v > 0) income += v; else bills -= v;
+      // conta única paga por uma reserva já entra na reserva
+      if (!p.active || (p.frequency === "once" && (p as Planned & { reserved?: boolean }).reserved)) continue;
+      const times = p.frequency === "once" ? 1 : p.remaining ?? 2000;
+      for (let n = 0; n < times; n++) {
+        const date = n ? nextDue(p, n) : p.nextDate;
+        if (date > end) break;
+        if (date < start) continue;
+        const v = p.amount * rateOf(d, currencyOf(d, p.accountId));
+        if (v > 0) income += v; else bills -= v;
+      }
     }
+    income = Math.round(income * 100) / 100;
+    bills = Math.round(bills * 100) / 100;
     const envelopes = d.budgets.filter((b) => !b.archived).reduce((t, b) => t + (b.period === "week" ? (b.amount * 52) / 12 : b.period === "year" ? b.amount / 12 : b.amount), 0);
     return { income, bills, envelopes, value: Math.round((income - bills - envelopes) * 100) / 100 };
   }
   /** meses em que a sobra muda porque alguma parcela acaba */
   export function steps(d: Data, months = 36, start = today()) {
-    const out = [{ month: start, k: 0, value: surplus(d, 0).value, ended: [] as string[] }];
+    const free = (k: number) => Math.round((surplus(d, k).value - held(d, addMonths(start.slice(0, 8) + "01", k + 1).slice(0, 7))) * 100) / 100;
+    const out = [{ month: start, k: 0, value: free(0), ended: [] as string[] }];
     for (let k = 1; k <= months; k++) {
-      const value = surplus(d, k).value;
+      const value = free(k);
       if (Math.abs(value - out[out.length - 1].value) < 0.01) continue;
       const before = range("month", addMonths(start.slice(0, 8) + "01", k));
       const ended = d.planned.filter((p) => p.active && p.remaining !== null && p.remaining > 0 && p.frequency !== "once" && nextDue(p, p.remaining - 1) >= before.start && nextDue(p, p.remaining - 1) <= before.end).map((p) => p.name);
